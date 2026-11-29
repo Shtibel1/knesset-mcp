@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#1b2150"/></linearGradient>
+<radialGradient id="glow" cx="0.8" cy="0.3" r="0.6"><stop offset="0" stop-color="#818cf8" stop-opacity="0.30"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/></radialGradient>
+<linearGradient id="tx" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c7d2fe"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/></pattern>
+</defs>
+<rect width="1280" height="320" fill="url(#bg)"/>
+<rect width="1280" height="320" fill="url(#grid)"/>
+<rect width="1280" height="320" fill="url(#glow)"/>
+<g transform="translate(830,30)">
+  <rect x="0" y="0" width="390" height="260" rx="14" fill="#10163a" stroke="#818cf8" stroke-opacity="0.35"/>
+  <text x="22" y="34" font-size="15" fill="#c7d2fe" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">הכנסת ה-26 · 120 מושבים</text>
+  <g transform="translate(20,36)">
+  <circle cx="117.5" cy="185.0" r="5.2" fill="#818cf8"/>
+  <circle cx="91.2" cy="185.0" r="5.2" fill="#818cf8"/>
+  <circle cx="65.0" cy="185.0" r="5.2" fill="#818cf8"/>
+  <circle cx="38.8" cy="185.0" r="5.2" fill="#818cf8"/>
+  <circle cx="12.5" cy="185.0" r="5.2" fill="#818cf8"/>
+  <circle cx="39.5" cy="171.3" r="5.2" fill="#818cf8"/>
+  <circle cx="13.4" cy="168.5" r="5.2" fill="#818cf8"/>
+  <circle cx="65.9" cy="171.3" r="5.2" fill="#818cf8"/>
+  <circle cx="92.4" cy="171.3" r="5.2" fill="#818cf8"/>
+  <circle cx="41.6" cy="157.7" r="5.2" fill="#818cf8"/>
+  <circle cx="15.9" cy="152.3" r="5.2" fill="#818cf8"/>
+  <circle cx="119.0" cy="172.4" r="5.2" fill="#818cf8"/>
+  <circle cx="68.6" cy="157.8" r="5.2" fill="#818cf8"/>
+  <circle cx="45.2" cy="144.4" r="5.2" fill="#818cf8"/>
+  <circle cx="20.2" cy="136.3" r="5.2" fill="#818cf8"/>
+  <circle cx="96.0" cy="158.1" r="5.2" fill="#818cf8"/>
+  <circle cx="73.0" cy="144.8" r="5.2" fill="#818cf8"/>
+  <circle cx="50.1" cy="131.6" r="5.2" fill="#818cf8"/>
+  <circle cx="26.1" cy="120.9" r="5.2" fill="#818cf8"/>
+  <circle cx="123.5" cy="160.6" r="5.2" fill="#818cf8"/>
+  <circle cx="101.8" cy="145.6" r="5.2" fill="#818cf8"/>
+  <circle cx="79.1" cy="132.5" r="5.2" fill="#818cf8"/>
+  <circle cx="56.3" cy="119.4" r="5.2" fill="#818cf8"/>
+  <circle cx="33.6" cy="106.3" r="5.2" fill="#818cf8"/>
+  <circle cx="63.8" cy="107.9" r="5.2" fill="#818cf8"/>
+  <circle cx="42.6" cy="92.4" r="5.2" fill="#818cf8"/>
+  <circle cx="86.7" cy="121.1" r="5.2" fill="#818cf8"/>
+  <circle cx="109.7" cy="134.4" r="5.2" fill="#60a5fa"/>
+  <circle cx="130.7" cy="150.2" r="5.2" fill="#60a5fa"/>
+  <circle cx="72.5" cy="97.2" r="5.2" fill="#60a5fa"/>
+  <circle cx="53.0" cy="79.6" r="5.2" fill="#60a5fa"/>
+  <circle cx="95.8" cy="110.8" r="5.2" fill="#60a5fa"/>
+  <circle cx="82.2" cy="87.5" r="5.2" fill="#60a5fa"/>
+  <circle cx="64.6" cy="68.0" r="5.2" fill="#60a5fa"/>
+  <circle cx="119.4" cy="124.7" r="5.2" fill="#60a5fa"/>
+  <circle cx="106.1" cy="101.7" r="5.2" fill="#60a5fa"/>
+  <circle cx="92.9" cy="78.8" r="5.2" fill="#60a5fa"/>
+  <circle cx="77.4" cy="57.6" r="5.2" fill="#60a5fa"/>
+  <circle cx="140.2" cy="141.8" r="5.2" fill="#60a5fa"/>
+  <circle cx="130.6" cy="116.8" r="5.2" fill="#60a5fa"/>
+  <circle cx="117.5" cy="94.1" r="5.2" fill="#60a5fa"/>
+  <circle cx="104.4" cy="71.3" r="5.2" fill="#60a5fa"/>
+  <circle cx="91.2" cy="48.6" r="5.2" fill="#60a5fa"/>
+  <circle cx="116.6" cy="65.1" r="5.2" fill="#60a5fa"/>
+  <circle cx="105.9" cy="41.1" r="5.2" fill="#60a5fa"/>
+  <circle cx="129.8" cy="88.0" r="5.2" fill="#60a5fa"/>
+  <circle cx="151.4" cy="135.9" r="5.2" fill="#60a5fa"/>
+  <circle cx="143.1" cy="111.0" r="5.2" fill="#60a5fa"/>
+  <circle cx="129.4" cy="60.2" r="5.2" fill="#38bdf8"/>
+  <circle cx="121.3" cy="35.2" r="5.2" fill="#38bdf8"/>
+  <circle cx="142.8" cy="83.6" r="5.2" fill="#38bdf8"/>
+  <circle cx="142.7" cy="56.6" r="5.2" fill="#38bdf8"/>
+  <circle cx="137.3" cy="30.9" r="5.2" fill="#38bdf8"/>
+  <circle cx="156.3" cy="107.4" r="5.2" fill="#38bdf8"/>
+  <circle cx="156.3" cy="80.9" r="5.2" fill="#38bdf8"/>
+  <circle cx="163.7" cy="132.9" r="5.2" fill="#38bdf8"/>
+  <circle cx="156.3" cy="54.5" r="5.2" fill="#38bdf8"/>
+  <circle cx="153.5" cy="28.4" r="5.2" fill="#38bdf8"/>
+  <circle cx="170.0" cy="106.2" r="5.2" fill="#38bdf8"/>
+  <circle cx="170.0" cy="80.0" r="5.2" fill="#38bdf8"/>
+  <circle cx="170.0" cy="53.8" r="5.2" fill="#22d3ee"/>
+  <circle cx="170.0" cy="27.5" r="5.2" fill="#22d3ee"/>
+  <circle cx="183.7" cy="54.5" r="5.2" fill="#22d3ee"/>
+  <circle cx="186.5" cy="28.4" r="5.2" fill="#22d3ee"/>
+  <circle cx="176.3" cy="132.9" r="5.2" fill="#22d3ee"/>
+  <circle cx="183.7" cy="80.9" r="5.2" fill="#22d3ee"/>
+  <circle cx="183.7" cy="107.4" r="5.2" fill="#22d3ee"/>
+  <circle cx="197.3" cy="56.6" r="5.2" fill="#22d3ee"/>
+  <circle cx="202.7" cy="30.9" r="5.2" fill="#22d3ee"/>
+  <circle cx="197.2" cy="83.6" r="5.2" fill="#22d3ee"/>
+  <circle cx="210.6" cy="60.2" r="5.2" fill="#22d3ee"/>
+  <circle cx="218.7" cy="35.2" r="5.2" fill="#a78bfa"/>
+  <circle cx="196.9" cy="111.0" r="5.2" fill="#a78bfa"/>
+  <circle cx="188.6" cy="135.9" r="5.2" fill="#a78bfa"/>
+  <circle cx="210.2" cy="88.0" r="5.2" fill="#a78bfa"/>
+  <circle cx="223.4" cy="65.1" r="5.2" fill="#a78bfa"/>
+  <circle cx="234.1" cy="41.1" r="5.2" fill="#a78bfa"/>
+  <circle cx="209.4" cy="116.8" r="5.2" fill="#a78bfa"/>
+  <circle cx="222.5" cy="94.1" r="5.2" fill="#a78bfa"/>
+  <circle cx="235.6" cy="71.3" r="5.2" fill="#34d399"/>
+  <circle cx="248.8" cy="48.6" r="5.2" fill="#34d399"/>
+  <circle cx="199.8" cy="141.8" r="5.2" fill="#34d399"/>
+  <circle cx="247.1" cy="78.8" r="5.2" fill="#34d399"/>
+  <circle cx="262.6" cy="57.6" r="5.2" fill="#34d399"/>
+  <circle cx="233.9" cy="101.7" r="5.2" fill="#34d399"/>
+  <circle cx="220.6" cy="124.7" r="5.2" fill="#34d399"/>
+  <circle cx="257.8" cy="87.5" r="5.2" fill="#34d399"/>
+  <circle cx="275.4" cy="68.0" r="5.2" fill="#fbbf24"/>
+  <circle cx="244.2" cy="110.8" r="5.2" fill="#fbbf24"/>
+  <circle cx="267.5" cy="97.2" r="5.2" fill="#fbbf24"/>
+  <circle cx="287.0" cy="79.6" r="5.2" fill="#fbbf24"/>
+  <circle cx="209.3" cy="150.2" r="5.2" fill="#fbbf24"/>
+  <circle cx="230.3" cy="134.4" r="5.2" fill="#fbbf24"/>
+  <circle cx="253.3" cy="121.1" r="5.2" fill="#fbbf24"/>
+  <circle cx="276.2" cy="107.9" r="5.2" fill="#f472b6"/>
+  <circle cx="297.4" cy="92.4" r="5.2" fill="#f472b6"/>
+  <circle cx="238.2" cy="145.6" r="5.2" fill="#f472b6"/>
+  <circle cx="260.9" cy="132.5" r="5.2" fill="#f472b6"/>
+  <circle cx="283.7" cy="119.4" r="5.2" fill="#f472b6"/>
+  <circle cx="306.4" cy="106.3" r="5.2" fill="#f472b6"/>
+  <circle cx="216.5" cy="160.6" r="5.2" fill="#f472b6"/>
+  <circle cx="289.9" cy="131.6" r="5.2" fill="#fb7185"/>
+  <circle cx="313.9" cy="120.9" r="5.2" fill="#fb7185"/>
+  <circle cx="267.0" cy="144.8" r="5.2" fill="#fb7185"/>
+  <circle cx="244.0" cy="158.1" r="5.2" fill="#fb7185"/>
+  <circle cx="294.8" cy="144.4" r="5.2" fill="#fb7185"/>
+  <circle cx="319.8" cy="136.3" r="5.2" fill="#fb7185"/>
+  <circle cx="271.4" cy="157.8" r="5.2" fill="#fb7185"/>
+  <circle cx="221.0" cy="172.4" r="5.2" fill="#c4b5fd"/>
+  <circle cx="298.4" cy="157.7" r="5.2" fill="#c4b5fd"/>
+  <circle cx="324.1" cy="152.3" r="5.2" fill="#c4b5fd"/>
+  <circle cx="247.6" cy="171.3" r="5.2" fill="#c4b5fd"/>
+  <circle cx="274.1" cy="171.3" r="5.2" fill="#c4b5fd"/>
+  <circle cx="300.5" cy="171.3" r="5.2" fill="#c4b5fd"/>
+  <circle cx="326.6" cy="168.5" r="5.2" fill="#93c5fd"/>
+  <circle cx="222.5" cy="185.0" r="5.2" fill="#93c5fd"/>
+  <circle cx="248.8" cy="185.0" r="5.2" fill="#93c5fd"/>
+  <circle cx="275.0" cy="185.0" r="5.2" fill="#93c5fd"/>
+  <circle cx="301.2" cy="185.0" r="5.2" fill="#93c5fd"/>
+  <circle cx="327.5" cy="185.0" r="5.2" fill="#93c5fd"/>
+  </g>
+  <text x="195" y="248" font-size="13" text-anchor="middle" fill="#a5b4fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">get_knesset_overview → 11 factions</text>
+</g>
+<text x="60" y="78" font-size="15" fill="#c7d2fe" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">npx -y github:Shtibel1/knesset-mcp</text>
+<text x="60" y="150" font-size="56" font-weight="800" fill="url(#tx)" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">knesset-mcp</text>
+<text x="60" y="196" font-size="22" fill="#c7d2fe" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">Members, bills, committees and laws of the Israeli Knesset</text>
+<text x="60" y="226" font-size="22" fill="#c7d2fe" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">for any MCP client. Free open data, no API key.</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" fill="#c7d2fe">
+<rect x="60" y="250" rx="14" width="100" height="28" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-opacity="0.5"/><text x="76" y="269">הצעות חוק</text>
+<rect x="170" y="250" rx="14" width="76" height="28" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-opacity="0.5"/><text x="186" y="269">ועדות</text>
+<rect x="256" y="250" rx="14" width="92" height="28" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-opacity="0.5"/><text x="272" y="269">שאילתות</text>
+<rect x="358" y="250" rx="14" width="148" height="28" fill="#818cf8" fill-opacity="0.14" stroke="#818cf8" stroke-opacity="0.5"/><text x="374" y="269">stdio · HTTP</text>
+</g>
+</svg>

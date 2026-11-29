@@ -1,0 +1,652 @@
+import { TtlCache } from "./cache.js";
+import { addDays, dayStart, isIsoDate, israelToday } from "./dates.js";
+import { and, buildQueryString, containsAll, idsFilter, odataString, type ODataQuery } from "./odata.js";
+import { VERSION } from "../version.js";
+
+export { VERSION };
+
+export const DEFAULT_BASE_URL = "https://knesset.gov.il/OdataV4/ParliamentInfo";
+export const DEFAULT_USER_AGENT = `knesset-mcp/${VERSION} (+https://github.com/Shtibel1/knesset-mcp)`;
+export const DEFAULT_TIMEOUT_MS = 20_000;
+export const DEFAULT_RETRIES = 2;
+export const DEFAULT_CACHE_TTL_MS = 5 * 60_000;
+export const DEFAULT_REFERENCE_CACHE_TTL_MS = 12 * 60 * 60_000;
+export const DEFAULT_CACHE_MAX_ENTRIES = 256;
+/** The OData service never returns more than 100 rows per request. */
+export const PAGE_SIZE = 100;
+export const MAX_LIMIT = 100;
+export const MAX_SESSION_DAYS = 62;
+/** Bills of one initiator considered by search_bills (newest first); keeps the request URL short. */
+export const MAX_INITIATOR_BILLS = 150;
+export const SOURCE = "Israeli Knesset open data (הכנסת, מידע פרלמנטרי), knesset.gov.il/OdataV4/ParliamentInfo";
+
+/** Position ids with a fixed meaning in KNS_Position. */
+export const POSITION_FACTION_MEMBER = 54;
+
+export const BILL_SUBTYPES = { government: 53, private: 54, committee: 55 } as const;
+export type BillKind = keyof typeof BILL_SUBTYPES;
+/** KNS_Status id for "התקבלה בקריאה שלישית" (passed its third reading). */
+export const STATUS_PASSED = 118;
+
+export class KnessetApiError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly retryable = false,
+  ) {
+    super(message);
+    this.name = "KnessetApiError";
+  }
+}
+
+export interface KnessetClientOptions {
+  baseUrl?: string;
+  fetch?: typeof fetch;
+  userAgent?: string;
+  timeoutMs?: number;
+  retries?: number;
+  /** Delay before retry n is n * retryDelayMs. Default 400 ms. */
+  retryDelayMs?: number;
+  /** TTL for query results. 0 disables all caching. Default 5 minutes. */
+  cacheTtlMs?: number;
+  /** TTL for reference tables (statuses, positions, ministries, Knesset terms). Default 12 hours (0 when caching is disabled). */
+  referenceCacheTtlMs?: number;
+  cacheMaxEntries?: number;
+  /** Clock, for tests. */
+  now?: () => Date;
+}
+
+type Row = Record<string, any>;
+
+interface Page {
+  rows: Row[];
+  count?: number;
+}
+
+const date10 = (v: unknown): string | null => (typeof v === "string" && v.length >= 10 ? v.slice(0, 10) : null);
+const dateTime = (v: unknown): string | null => (typeof v === "string" && v.length >= 16 ? v.slice(0, 16) : null);
+const clip = (v: string | null, max: number): string | null => (v !== null && v.length > max ? `${v.slice(0, max - 1)}…` : v);
+const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+export class KnessetClient {
+  private readonly baseUrl: string;
+  private readonly fetchImpl: typeof fetch;
+  private readonly userAgent: string;
+  private readonly timeoutMs: number;
+  private readonly retries: number;
+  private readonly retryDelayMs: number;
+  private readonly cache: TtlCache<Page>;
+  private readonly cacheTtlMs: number;
+  private readonly referenceTtlMs: number;
+  private readonly now: () => Date;
+
+  constructor(options: KnessetClientOptions = {}) {
+    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.fetchImpl = options.fetch ?? fetch;
+    this.userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.retries = options.retries ?? DEFAULT_RETRIES;
+    this.retryDelayMs = options.retryDelayMs ?? 400;
+    this.cacheTtlMs = options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
+    this.referenceTtlMs = options.referenceCacheTtlMs ?? (this.cacheTtlMs > 0 ? DEFAULT_REFERENCE_CACHE_TTL_MS : 0);
+    this.now = options.now ?? (() => new Date());
+    this.cache = new TtlCache<Page>(this.cacheTtlMs, options.cacheMaxEntries ?? DEFAULT_CACHE_MAX_ENTRIES, () => this.now().getTime());
+  }
+
+  get cacheSize(): number {
+    return this.cache.size;
+  }
+
+  /** One OData request (at most 100 rows). Cached; identical concurrent calls share one request. */
+  async query(entity: string, q: ODataQuery = {}, ttlMs: number = this.cacheTtlMs): Promise<Page> {
+    const url = `${this.baseUrl}/${entity}?${buildQueryString({ top: PAGE_SIZE, ...q })}`;
+    return this.cache.getOrCreate(url, () => this.fetchPage(url), ttlMs);
+  }
+
+  /** Follow $skip until `max` rows (or the end). */
+  async queryAll(entity: string, q: ODataQuery = {}, max = 1000, ttlMs: number = this.cacheTtlMs): Promise<Row[]> {
+    const rows: Row[] = [];
+    for (let skip = 0; rows.length < max; skip += PAGE_SIZE) {
+      const page = await this.query(entity, { ...q, top: PAGE_SIZE, skip }, ttlMs);
+      rows.push(...page.rows);
+      if (page.rows.length < PAGE_SIZE) break;
+    }
+    return rows.slice(0, max);
+  }
+
+  private async fetchPage(url: string): Promise<Page> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= this.retries; attempt++) {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, attempt * this.retryDelayMs));
+      try {
+        return await this.fetchOnce(url);
+      } catch (err) {
+        lastError = err;
+        if (err instanceof KnessetApiError && !err.retryable) throw err;
+      }
+    }
+    throw lastError instanceof Error ? lastError : new KnessetApiError(String(lastError));
+  }
+
+  private async fetchOnce(url: string): Promise<Page> {
+    let res: Response;
+    try {
+      res = await this.fetchImpl(url, {
+        headers: { Accept: "application/json", "User-Agent": this.userAgent },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (err) {
+      throw new KnessetApiError(`Could not reach the Knesset API: ${(err as Error).message}`, undefined, true);
+    }
+    const body = await res.text();
+    if (!res.ok) {
+      let detail = "";
+      try {
+        detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? "";
+      } catch {
+        /* not JSON */
+      }
+      const retryable = res.status >= 500 || res.status === 429;
+      throw new KnessetApiError(`Knesset API returned HTTP ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`, res.status, retryable);
+    }
+    let json: { value?: Row[]; "@odata.count"?: number };
+    try {
+      json = JSON.parse(body);
+    } catch {
+      throw new KnessetApiError("Knesset API returned a response that is not JSON", res.status, true);
+    }
+    if (!Array.isArray(json.value)) throw new KnessetApiError("Knesset API returned an unexpected response shape", res.status, false);
+    return { rows: json.value, count: json["@odata.count"] };
+  }
+
+  // ---- reference tables --------------------------------------------------------------
+
+  private async lookup(entity: string, select: string[], valueField: string, extra?: ODataQuery): Promise<Map<number, string>> {
+    const rows = await this.queryAll(entity, { select: ["Id", ...select], orderby: "Id", ...extra }, 2000, this.referenceTtlMs);
+    return new Map(rows.map((r) => [r.Id as number, String(r[valueField] ?? "")]));
+  }
+
+  statusNames(): Promise<Map<number, string>> {
+    return this.lookup("KNS_Status", ["Desc"], "Desc");
+  }
+
+  ministryNames(): Promise<Map<number, string>> {
+    return this.lookup("KNS_GovMinistry", ["Name"], "Name");
+  }
+
+  positionNames(): Promise<Map<number, string>> {
+    return this.lookup("KNS_Position", ["Description"], "Description");
+  }
+
+  /** Current Knesset term (number, Hebrew name, start date). */
+  async currentKnesset(): Promise<{ knesset_num: number; name_he: string | null; started: string | null }> {
+    const page = await this.query("KNS_KnessetDates", { filter: "IsCurrent eq true", orderby: "KnessetNum desc", top: 1 }, this.referenceTtlMs);
+    const row = page.rows[0];
+    if (!row) throw new KnessetApiError("The Knesset API did not report a current Knesset");
+    return { knesset_num: row.KnessetNum, name_he: text(row.Name), started: date10(row.PlenumStart) };
+  }
+
+  private async knessetNum(requested?: number): Promise<number> {
+    return requested ?? (await this.currentKnesset()).knesset_num;
+  }
+
+  private async personNames(ids: number[]): Promise<Map<number, string>> {
+    const out = new Map<number, string>();
+    const unique = [...new Set(ids)];
+    for (let i = 0; i < unique.length; i += 100) {
+      const rows = await this.queryAll("KNS_Person", { filter: idsFilter("Id", unique.slice(i, i + 100)), select: ["Id", "FirstName", "LastName"] });
+      for (const r of rows) out.set(r.Id, `${r.FirstName ?? ""} ${r.LastName ?? ""}`.trim());
+    }
+    return out;
+  }
+
+  private async committeeNames(ids: number[]): Promise<Map<number, string>> {
+    const out = new Map<number, string>();
+    const unique = [...new Set(ids)];
+    for (let i = 0; i < unique.length; i += 100) {
+      const rows = await this.queryAll("KNS_Committee", { filter: idsFilter("Id", unique.slice(i, i + 100)), select: ["Id", "Name"] });
+      for (const r of rows) out.set(r.Id, r.Name);
+    }
+    return out;
+  }
+
+  // ---- overview / factions -----------------------------------------------------------
+
+  /** Members per current faction of a Knesset term, from "faction member" position records. */
+  private async factionMemberCounts(knessetNum: number): Promise<Map<number, number>> {
+    const rows = await this.queryAll("KNS_PersonToPosition", {
+      filter: and(`PositionID eq ${POSITION_FACTION_MEMBER}`, "IsCurrent eq true", `KnessetNum eq ${knessetNum}`),
+      select: ["PersonID", "FactionID"],
+      orderby: "Id",
+    });
+    const seen = new Set<string>();
+    const counts = new Map<number, number>();
+    for (const r of rows) {
+      const key = `${r.PersonID}:${r.FactionID}`;
+      if (seen.has(key) || r.FactionID == null) continue;
+      seen.add(key);
+      counts.set(r.FactionID, (counts.get(r.FactionID) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  async listFactions(opts: { knesset_num?: number; include_former?: boolean } = {}) {
+    const knessetNum = await this.knessetNum(opts.knesset_num);
+    const current = (await this.currentKnesset()).knesset_num;
+    const rows = await this.queryAll("KNS_Faction", {
+      filter: and(`KnessetNum eq ${knessetNum}`, opts.include_former ? undefined : "IsCurrent eq true"),
+      orderby: "Name",
+    });
+    const counts = knessetNum === current ? await this.factionMemberCounts(knessetNum) : new Map<number, number>();
+    const factions = rows
+      .map((f) => ({
+        faction_id: f.Id as number,
+        name: f.Name as string,
+        knesset_num: f.KnessetNum as number,
+        start_date: date10(f.StartDate),
+        finish_date: date10(f.FinishDate),
+        is_current: Boolean(f.IsCurrent),
+        members: knessetNum === current && f.IsCurrent ? (counts.get(f.Id) ?? 0) : null,
+      }))
+      .sort((a, b) => (b.members ?? -1) - (a.members ?? -1) || a.name.localeCompare(b.name, "he"));
+    return {
+      knesset_num: knessetNum,
+      count: factions.length,
+      total_members: knessetNum === current ? factions.reduce((s, f) => s + (f.members ?? 0), 0) : null,
+      factions,
+      source: SOURCE,
+    };
+  }
+
+  async getOverview() {
+    const knesset = await this.currentKnesset();
+    const today = israelToday(this.now());
+    const weekEnd = addDays(today, 7);
+    const [factions, bills, privateBills, passed, committees, week, plenum] = await Promise.all([
+      this.listFactions({ knesset_num: knesset.knesset_num }),
+      this.query("KNS_Bill", { filter: and(`KnessetNum eq ${knesset.knesset_num}`, "TypeID eq 2"), select: ["Id"], top: 1, count: true }),
+      this.query("KNS_Bill", { filter: and(`KnessetNum eq ${knesset.knesset_num}`, `SubTypeID eq ${BILL_SUBTYPES.private}`), select: ["Id"], top: 1, count: true }),
+      this.query("KNS_Bill", { filter: and(`KnessetNum eq ${knesset.knesset_num}`, `StatusID eq ${STATUS_PASSED}`), select: ["Id"], top: 1, count: true }),
+      this.query("KNS_Committee", { filter: and(`KnessetNum eq ${knesset.knesset_num}`, "IsCurrent eq true"), select: ["Id"], top: 1, count: true }),
+      this.query("KNS_CommitteeSession", {
+        filter: and(`StartDate ge ${dayStart(today)}`, `StartDate lt ${dayStart(weekEnd)}`),
+        select: ["Id"],
+        top: 1,
+        count: true,
+      }),
+      this.query("KNS_PlenumSession", { filter: `StartDate lt ${dayStart(addDays(today, 1))}`, orderby: "StartDate desc", top: 1 }),
+    ]);
+    const lastPlenum = plenum.rows[0];
+    return {
+      as_of: today,
+      knesset,
+      members: factions.total_members ?? 0,
+      factions: factions.factions.map((f) => ({ faction_id: f.faction_id, name: f.name, members: f.members })),
+      bills: {
+        total_this_knesset: bills.count ?? null,
+        private_members_bills: privateBills.count ?? null,
+        passed_third_reading: passed.count ?? null,
+      },
+      committees_active: committees.count ?? null,
+      committee_sessions_next_7_days: week.count ?? null,
+      last_plenum_session: lastPlenum
+        ? { session_id: lastPlenum.Id, number: lastPlenum.Number ?? null, name: text(lastPlenum.Name), start: dateTime(lastPlenum.StartDate) }
+        : null,
+      source: SOURCE,
+    };
+  }
+
+  // ---- members -----------------------------------------------------------------------
+
+  private summarizePositions(rows: Row[], positionNames: Map<number, string>) {
+    const roles = rows
+      .filter((r) => r.PositionID !== POSITION_FACTION_MEMBER)
+      .map((r) => ({
+        role: positionNames.get(r.PositionID) ?? `position ${r.PositionID}`,
+        duty: text(r.DutyDesc),
+        ministry: text(r.GovMinistryName),
+        committee: text(r.CommitteeName),
+        faction: text(r.FactionName),
+        knesset_num: r.KnessetNum as number | null,
+        start_date: date10(r.StartDate),
+        finish_date: date10(r.FinishDate),
+        is_current: Boolean(r.IsCurrent),
+      }));
+    const factionRows = rows.filter((r) => r.PositionID === POSITION_FACTION_MEMBER && r.FactionName);
+    return { roles, factionRows };
+  }
+
+  async searchMembers(query: string, opts: { current_only?: boolean; limit?: number } = {}) {
+    const tokens = query.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) throw new KnessetApiError("query must not be empty");
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const currentOnly = opts.current_only ?? true;
+    // The server only takes one `contains` over the full name reliably, so it narrows by the longest word and the rest is matched here.
+    const longest = [...tokens].sort((a, b) => b.length - a.length)[0]!;
+    const rows = await this.queryAll(
+      "KNS_Person",
+      { filter: and(`contains(concat(concat(FirstName,' '),LastName),${odataString(longest)})`, currentOnly ? "IsCurrent eq true" : undefined), orderby: "LastName,FirstName" },
+      500,
+    );
+    const matches = rows.filter((r) => {
+      const full = `${r.FirstName ?? ""} ${r.LastName ?? ""}`;
+      return tokens.every((t) => full.includes(t));
+    });
+    const page = { rows: matches.slice(0, limit), count: matches.length };
+    const ids = page.rows.map((r) => r.Id as number);
+    const [positions, positionNames] = await Promise.all([
+      ids.length ? this.queryAll("KNS_PersonToPosition", { filter: and(idsFilter("PersonID", ids), "IsCurrent eq true"), orderby: "StartDate desc" }, 600) : Promise.resolve([]),
+      this.positionNames(),
+    ]);
+    const results = page.rows.map((p) => {
+      const { roles, factionRows } = this.summarizePositions(
+        positions.filter((r) => r.PersonID === p.Id),
+        positionNames,
+      );
+      return {
+        person_id: p.Id as number,
+        name: `${p.FirstName ?? ""} ${p.LastName ?? ""}`.trim(),
+        first_name: text(p.FirstName),
+        last_name: text(p.LastName),
+        gender: text(p.GenderDesc),
+        is_current: Boolean(p.IsCurrent),
+        email: typeof p.Email === "string" && p.Email.includes("@") ? p.Email : null,
+        faction: factionRows[0]?.FactionName ?? null,
+        current_roles: roles.map(({ role, duty, ministry, committee }) => ({ role, duty, ministry, committee })),
+      };
+    });
+    return { query, total_matches: page.count ?? results.length, returned: results.length, results, source: SOURCE };
+  }
+
+  async getMember(personId: number) {
+    const personPage = await this.query("KNS_Person", { filter: `Id eq ${personId}`, top: 1 });
+    const p = personPage.rows[0];
+    if (!p) throw new KnessetApiError(`No Knesset person with id ${personId} (find ids with search_members)`);
+    const [positions, positionNames, initiated, queries, initiators] = await Promise.all([
+      this.queryAll("KNS_PersonToPosition", { filter: `PersonID eq ${personId}`, orderby: "StartDate desc" }, 400),
+      this.positionNames(),
+      this.query("KNS_BillInitiator", { filter: and(`PersonID eq ${personId}`, "IsInitiator eq true"), select: ["Id"], top: 1, count: true }),
+      this.query("KNS_Query", { filter: `PersonID eq ${personId}`, select: ["Id"], top: 1, count: true }),
+      this.query("KNS_BillInitiator", { filter: and(`PersonID eq ${personId}`, "IsInitiator eq true"), orderby: "LastUpdatedDate desc", top: 5 }),
+    ]);
+    const { roles, factionRows } = this.summarizePositions(positions, positionNames);
+    const recent = initiators.rows.length
+      ? await this.queryAll("KNS_Bill", { filter: idsFilter("Id", initiators.rows.map((r) => r.BillID)), select: ["Id", "Name", "KnessetNum", "StatusID", "LastUpdatedDate"] })
+      : [];
+    const statuses = await this.statusNames();
+    const factions = factionRows.map((r) => ({
+      faction: r.FactionName as string,
+      knesset_num: r.KnessetNum as number,
+      start_date: date10(r.StartDate),
+      finish_date: date10(r.FinishDate),
+      is_current: Boolean(r.IsCurrent),
+    }));
+    const knessets = [...new Set(positions.map((r) => r.KnessetNum).filter((n): n is number => typeof n === "number"))].sort((a, b) => b - a);
+    return {
+      person_id: p.Id as number,
+      name: `${p.FirstName ?? ""} ${p.LastName ?? ""}`.trim(),
+      gender: text(p.GenderDesc),
+      is_current: Boolean(p.IsCurrent),
+      email: typeof p.Email === "string" && p.Email.includes("@") ? p.Email : null,
+      current_faction: factions.find((f) => f.is_current)?.faction ?? null,
+      knessets_served: knessets,
+      factions,
+      current_roles: roles.filter((r) => r.is_current),
+      past_roles_count: roles.filter((r) => !r.is_current).length,
+      past_roles: roles.filter((r) => !r.is_current).slice(0, 25),
+      bills_initiated: initiated.count ?? 0,
+      parliamentary_questions: queries.count ?? 0,
+      recent_bills: recent
+        .map((b) => ({ bill_id: b.Id as number, name: b.Name as string, knesset_num: b.KnessetNum as number, status: statuses.get(b.StatusID) ?? null, last_updated: date10(b.LastUpdatedDate) }))
+        .sort((a, b) => String(b.last_updated).localeCompare(String(a.last_updated))),
+      source: SOURCE,
+    };
+  }
+
+  // ---- bills -------------------------------------------------------------------------
+
+  private async matchStatusIds(statusText: string): Promise<number[]> {
+    const statuses = await this.statusNames();
+    const needle = statusText.trim();
+    const ids = [...statuses.entries()].filter(([, desc]) => desc.includes(needle)).map(([id]) => id);
+    if (ids.length === 0) {
+      throw new KnessetApiError(`No bill status contains "${statusText}". Use list_bill_statuses to see the available statuses.`);
+    }
+    return ids;
+  }
+
+  async listBillStatuses() {
+    const rows = await this.queryAll("KNS_Status", { filter: "TypeID eq 2", select: ["Id", "Desc", "IsActive"], orderby: "Id" }, 500, this.referenceTtlMs);
+    const unique = new Map<string, { status_ids: number[]; description: string }>();
+    for (const r of rows) {
+      const entry: { status_ids: number[]; description: string } = unique.get(r.Desc) ?? { status_ids: [], description: r.Desc };
+      entry.status_ids.push(r.Id);
+      unique.set(r.Desc, entry);
+    }
+    return { count: unique.size, statuses: [...unique.values()], passed_status_id: STATUS_PASSED, source: SOURCE };
+  }
+
+  private async billRows(rows: Row[], summaryMax = 300) {
+    const [statuses, committees] = await Promise.all([
+      this.statusNames(),
+      this.committeeNames(rows.map((r) => r.CommitteeID).filter((x): x is number => typeof x === "number")),
+    ]);
+    return rows.map((b) => ({
+      bill_id: b.Id as number,
+      name: b.Name as string,
+      knesset_num: b.KnessetNum as number,
+      type: text(b.TypeDesc),
+      kind: text(b.SubTypeDesc),
+      private_number: (b.PrivateNumber as number | null) ?? null,
+      law_number: (b.Number as number | null) ?? null,
+      status_id: b.StatusID as number,
+      status: statuses.get(b.StatusID) ?? null,
+      passed: b.StatusID === STATUS_PASSED,
+      committee: typeof b.CommitteeID === "number" ? (committees.get(b.CommitteeID) ?? null) : null,
+      publication_date: date10(b.PublicationDate),
+      summary: clip(text(b.SummaryLaw), summaryMax),
+      last_updated: date10(b.LastUpdatedDate),
+    }));
+  }
+
+  async searchBills(opts: { query?: string; knesset_num?: number; kind?: BillKind; status?: string; initiator_person_id?: number; passed_only?: boolean; limit?: number }) {
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const clauses: (string | undefined)[] = [];
+    if (opts.query?.trim()) clauses.push(...containsAll("Name", opts.query));
+    if (opts.knesset_num !== undefined) clauses.push(`KnessetNum eq ${opts.knesset_num}`);
+    if (opts.kind) clauses.push(`SubTypeID eq ${BILL_SUBTYPES[opts.kind]}`);
+    if (opts.passed_only) clauses.push(`StatusID eq ${STATUS_PASSED}`);
+    else if (opts.status?.trim()) clauses.push(idsFilter("StatusID", await this.matchStatusIds(opts.status)));
+    if (opts.initiator_person_id !== undefined) {
+      const initiators = await this.queryAll("KNS_BillInitiator", { filter: and(`PersonID eq ${opts.initiator_person_id}`, "IsInitiator eq true"), select: ["BillID"], orderby: "BillID desc" }, MAX_INITIATOR_BILLS);
+      clauses.push(idsFilter("Id", initiators.map((r) => r.BillID)));
+    }
+    if (clauses.length === 0) clauses.push(`KnessetNum eq ${await this.knessetNum()}`);
+    const page = await this.query("KNS_Bill", { filter: and(...clauses), orderby: "LastUpdatedDate desc", top: limit, count: true });
+    const results = await this.billRows(page.rows);
+    return { total_matches: page.count ?? results.length, returned: results.length, results, source: SOURCE };
+  }
+
+  async getBill(billId: number) {
+    const page = await this.query("KNS_Bill", { filter: `Id eq ${billId}`, top: 1 });
+    const b = page.rows[0];
+    if (!b) throw new KnessetApiError(`No bill with id ${billId} (find ids with search_bills)`);
+    const [[bill], initiators, documents] = await Promise.all([
+      this.billRows([b], 5000),
+      this.queryAll("KNS_BillInitiator", { filter: `BillID eq ${billId}`, orderby: "Ordinal" }, 200),
+      this.queryAll("KNS_DocumentBill", { filter: `BillID eq ${billId}`, orderby: "Id" }, 100),
+    ]);
+    const names = await this.personNames(initiators.map((r) => r.PersonID));
+    return {
+      ...bill,
+      postponement_reason: text(b.PostponementReasonDesc),
+      publication_series: text(b.PublicationSeriesDesc),
+      magazine_number: (b.MagazineNumber as number | null) ?? null,
+      page_number: (b.PageNumber as number | null) ?? null,
+      is_continuation_bill: (b.IsContinuationBill as boolean | null) ?? null,
+      initiators: initiators
+        .filter((r) => r.IsInitiator)
+        .map((r) => ({ person_id: r.PersonID as number, name: names.get(r.PersonID) ?? null })),
+      co_signers: initiators.filter((r) => !r.IsInitiator).map((r) => ({ person_id: r.PersonID as number, name: names.get(r.PersonID) ?? null })),
+      documents: documents.map((d) => ({
+        type: text(d.GroupTypeDesc),
+        format: text(d.ApplicationDesc),
+        url: typeof d.FilePath === "string" ? d.FilePath.replace(/\\/g, "/") : null,
+      })),
+      source: SOURCE,
+    };
+  }
+
+  // ---- committees & sessions ---------------------------------------------------------
+
+  async listCommittees(opts: { knesset_num?: number; current_only?: boolean } = {}) {
+    const knessetNum = await this.knessetNum(opts.knesset_num);
+    const rows = await this.queryAll("KNS_Committee", {
+      filter: and(`KnessetNum eq ${knessetNum}`, opts.current_only === false ? undefined : "IsCurrent eq true"),
+      orderby: "CommitteeTypeID,Name",
+    });
+    const committees = rows.map((c) => ({
+      committee_id: c.Id as number,
+      name: c.Name as string,
+      type: text(c.CommitteeTypeDesc),
+      permanence: text(c.AdditionalTypeDesc),
+      parent_committee: text(c.CommitteeParentName),
+      email: text(c.Email),
+      start_date: date10(c.StartDate),
+      finish_date: date10(c.FinishDate),
+      is_current: Boolean(c.IsCurrent),
+    }));
+    return { knesset_num: knessetNum, count: committees.length, committees, source: SOURCE };
+  }
+
+  async getCommitteeSessions(opts: { committee_id?: number; from_date?: string; to_date?: string; include_items?: boolean; limit?: number }) {
+    const from = opts.from_date ?? israelToday(this.now());
+    const to = opts.to_date ?? addDays(from, 7);
+    if (!isIsoDate(from) || !isIsoDate(to)) throw new KnessetApiError("from_date and to_date must be valid YYYY-MM-DD dates");
+    if (to < from) throw new KnessetApiError("to_date must not be before from_date");
+    if ((Date.parse(to) - Date.parse(from)) / 86_400_000 > MAX_SESSION_DAYS) throw new KnessetApiError(`The date range may span at most ${MAX_SESSION_DAYS} days`);
+    const limit = Math.min(opts.limit ?? 50, MAX_LIMIT);
+    // `to_date` is inclusive, so the exclusive upper bound is the start of the next day.
+    const page = await this.query("KNS_CommitteeSession", {
+      filter: and(
+        `StartDate ge ${dayStart(from)}`,
+        `StartDate lt ${dayStart(addDays(to, 1))}`,
+        opts.committee_id !== undefined ? `CommitteeID eq ${opts.committee_id}` : undefined,
+      ),
+      orderby: "StartDate",
+      top: limit,
+      count: true,
+    });
+    const names = await this.committeeNames(page.rows.map((r) => r.CommitteeID));
+    const statuses = await this.statusNames();
+    const itemsBySession = new Map<number, { ordinal: number | null; name: string; status: string | null }[]>();
+    if (opts.include_items && page.rows.length) {
+      const ids = page.rows.map((r) => r.Id as number);
+      for (let i = 0; i < ids.length; i += 25) {
+        const items = await this.queryAll("KNS_CmtSessionItem", { filter: idsFilter("CommitteeSessionID", ids.slice(i, i + 25)), orderby: "CommitteeSessionID,Ordinal" }, 1000);
+        for (const it of items) {
+          const list = itemsBySession.get(it.CommitteeSessionID) ?? [];
+          list.push({ ordinal: it.Ordinal ?? null, name: String(it.Name ?? ""), status: statuses.get(it.StatusID) ?? null });
+          itemsBySession.set(it.CommitteeSessionID, list);
+        }
+      }
+    }
+    const sessions = page.rows.map((s) => ({
+      session_id: s.Id as number,
+      committee_id: s.CommitteeID as number,
+      committee: names.get(s.CommitteeID) ?? null,
+      start: dateTime(s.StartDate),
+      finish: dateTime(s.FinishDate),
+      type: text(s.TypeDesc),
+      status: text(s.StatusDesc),
+      location: text(s.Location),
+      note: text(s.Note),
+      url: text(s.SessionUrl),
+      broadcast_url: text(s.BroadcastUrl),
+      ...(opts.include_items ? { agenda: itemsBySession.get(s.Id) ?? [] } : {}),
+    }));
+    return { from_date: from, to_date: to, total_matches: page.count ?? sessions.length, returned: sessions.length, sessions, source: SOURCE };
+  }
+
+  async getPlenumSessions(opts: { from_date?: string; to_date?: string; limit?: number } = {}) {
+    const to = opts.to_date ?? israelToday(this.now());
+    const from = opts.from_date ?? addDays(to, -30);
+    if (!isIsoDate(from) || !isIsoDate(to)) throw new KnessetApiError("from_date and to_date must be valid YYYY-MM-DD dates");
+    if (to < from) throw new KnessetApiError("to_date must not be before from_date");
+    const limit = Math.min(opts.limit ?? 30, MAX_LIMIT);
+    const page = await this.query("KNS_PlenumSession", {
+      filter: and(`StartDate ge ${dayStart(from)}`, `StartDate lt ${dayStart(addDays(to, 1))}`),
+      orderby: "StartDate desc",
+      top: limit,
+      count: true,
+    });
+    const sessions = page.rows.map((s) => ({
+      session_id: s.Id as number,
+      knesset_num: s.KnessetNum as number,
+      number: (s.Number as number | null) ?? null,
+      name: text(s.Name),
+      start: dateTime(s.StartDate),
+      finish: dateTime(s.FinishDate),
+      special_meeting: Boolean(s.IsSpecialMeeting),
+    }));
+    return { from_date: from, to_date: to, total_matches: page.count ?? sessions.length, returned: sessions.length, sessions, source: SOURCE };
+  }
+
+  // ---- laws & questions --------------------------------------------------------------
+
+  async searchLaws(opts: { query?: string; basic_only?: boolean; valid_only?: boolean; limit?: number }) {
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const clauses = [...(opts.query?.trim() ? containsAll("Name", opts.query) : []), opts.basic_only ? "IsBasicLaw eq true" : undefined, opts.valid_only ? "LawValidityDesc eq " + odataString("תקף") : undefined];
+    const page = await this.query("KNS_IsraelLaw", { filter: and(...clauses), orderby: "PublicationDate desc", top: limit, count: true });
+    const results = page.rows.map((l) => ({
+      law_id: l.Id as number,
+      name: l.Name as string,
+      knesset_num: (l.KnessetNum as number | null) ?? null,
+      basic_law: Boolean(l.IsBasicLaw),
+      budget_law: (l.IsBudgetLaw as boolean | null) ?? null,
+      validity: text(l.LawValidityDesc),
+      published: date10(l.PublicationDate),
+      latest_amendment_published: date10(l.LatestPublicationDate),
+      validity_start: date10(l.ValidityStartDate),
+      validity_finish: date10(l.ValidityFinishDate),
+    }));
+    return { total_matches: page.count ?? results.length, returned: results.length, results, source: SOURCE };
+  }
+
+  async searchQueries(opts: { query?: string; knesset_num?: number; person_id?: number; ministry?: string; status?: string; limit?: number }) {
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const clauses: (string | undefined)[] = [];
+    if (opts.query?.trim()) clauses.push(...containsAll("Name", opts.query));
+    if (opts.knesset_num !== undefined) clauses.push(`KnessetNum eq ${opts.knesset_num}`);
+    if (opts.person_id !== undefined) clauses.push(`PersonID eq ${opts.person_id}`);
+    const ministries = await this.ministryNames();
+    if (opts.ministry?.trim()) {
+      const needle = opts.ministry.trim();
+      const ids = [...ministries.entries()].filter(([, name]) => name.includes(needle)).map(([id]) => id);
+      if (ids.length === 0) throw new KnessetApiError(`No ministry name contains "${opts.ministry}"`);
+      clauses.push(idsFilter("GovMinistryID", ids));
+    }
+    if (opts.status?.trim()) {
+      const statuses = await this.statusNames();
+      const ids = [...statuses.entries()].filter(([, d]) => d.includes(opts.status!.trim())).map(([id]) => id);
+      if (ids.length === 0) throw new KnessetApiError(`No status contains "${opts.status}"`);
+      clauses.push(idsFilter("StatusID", ids));
+    }
+    const page = await this.query("KNS_Query", { filter: and(...clauses), orderby: "SubmitDate desc", top: limit, count: true });
+    const [names, statuses] = await Promise.all([this.personNames(page.rows.map((r) => r.PersonID)), this.statusNames()]);
+    const results = page.rows.map((q) => ({
+      query_id: q.Id as number,
+      number: (q.Number as number | null) ?? null,
+      knesset_num: q.KnessetNum as number,
+      subject: q.Name as string,
+      type: text(q.TypeDesc),
+      status: statuses.get(q.StatusID) ?? null,
+      asked_by: { person_id: q.PersonID as number, name: names.get(q.PersonID) ?? null },
+      ministry: ministries.get(q.GovMinistryID) ?? null,
+      submitted: date10(q.SubmitDate),
+      reply_planned: date10(q.ReplyDatePlanned),
+      replied: date10(q.ReplyMinisterDate),
+    }));
+    return { total_matches: page.count ?? results.length, returned: results.length, results, source: SOURCE };
+  }
+}

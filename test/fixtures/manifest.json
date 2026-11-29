@@ -1,0 +1,270 @@
+{
+  "/OdataV4/ParliamentInfo/KNS_KnessetDates?%24filter=IsCurrent+eq+true&%24orderby=KnessetNum+desc&%24top=1": {
+    "file": "KNS_KnessetDates-bd5e5f7996.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Faction?%24filter=KnessetNum+eq+26+and+IsCurrent+eq+true&%24orderby=Name&%24top=100": {
+    "file": "KNS_Faction-6939593541.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24count=true&%24filter=KnessetNum+eq+26+and+IsCurrent+eq+true&%24select=Id&%24top=1": {
+    "file": "KNS_Committee-b55652cb57.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24count=true&%24filter=StartDate+ge+2026-11-29T00%3A00%3A00%2B02%3A00+and+StartDate+lt+2026-12-06T00%3A00%3A00%2B02%3A00&%24select=Id&%24top=1": {
+    "file": "KNS_CommitteeSession-209930ba8e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24filter=StartDate+lt+2026-11-30T00%3A00%3A00%2B02%3A00&%24orderby=StartDate+desc&%24top=1": {
+    "file": "KNS_PlenumSession-9868053ef5.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PositionID+eq+54+and+IsCurrent+eq+true+and+KnessetNum+eq+26&%24orderby=Id&%24select=PersonID%2CFactionID&%24top=100": {
+    "file": "KNS_PersonToPosition-fa569aab6d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+26+and+StatusID+eq+118&%24select=Id&%24top=1": {
+    "file": "KNS_Bill-0f658ba787.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PositionID+eq+54+and+IsCurrent+eq+true+and+KnessetNum+eq+26&%24orderby=Id&%24select=PersonID%2CFactionID&%24skip=100&%24top=100": {
+    "file": "KNS_PersonToPosition-b79fb2904a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+26+and+TypeID+eq+2&%24select=Id&%24top=1": {
+    "file": "KNS_Bill-ea14f31da2.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+26+and+SubTypeID+eq+54&%24select=Id&%24top=1": {
+    "file": "KNS_Bill-56cfb0eaa1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Faction?%24filter=KnessetNum+eq+25&%24orderby=Name&%24top=100": {
+    "file": "KNS_Faction-0314e8fd73.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=contains%28concat%28concat%28FirstName%2C%27+%27%29%2CLastName%29%2C%27%D7%A0%D7%AA%D7%A0%D7%99%D7%94%D7%95%27%29+and+IsCurrent+eq+true&%24orderby=LastName%2CFirstName&%24top=100": {
+    "file": "KNS_Person-7389a8b383.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Position?%24orderby=Id&%24select=Id%2CDescription&%24top=100": {
+    "file": "KNS_Position-12abe560fb.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%28965%29+and+IsCurrent+eq+true&%24orderby=StartDate+desc&%24top=100": {
+    "file": "KNS_PersonToPosition-70c8b12a9d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=contains%28concat%28concat%28FirstName%2C%27+%27%29%2CLastName%29%2C%27%D7%90%D7%90%D7%90%D7%91%D7%91%D7%91%D7%92%D7%92%D7%92%27%29+and+IsCurrent+eq+true&%24orderby=LastName%2CFirstName&%24top=100": {
+    "file": "KNS_Person-5783755735.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+eq+965&%24top=1": {
+    "file": "KNS_Person-558ca3636e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+965&%24orderby=StartDate+desc&%24top=100": {
+    "file": "KNS_PersonToPosition-f6ca827ea7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillInitiator?%24count=true&%24filter=PersonID+eq+965+and+IsInitiator+eq+true&%24select=Id&%24top=1": {
+    "file": "KNS_BillInitiator-3c6c749c8e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillInitiator?%24filter=PersonID+eq+965+and+IsInitiator+eq+true&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_BillInitiator-d875cea6ce.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+965&%24orderby=StartDate+desc&%24skip=100&%24top=100": {
+    "file": "KNS_PersonToPosition-ac7f8edc61.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Query?%24count=true&%24filter=PersonID+eq+965&%24select=Id&%24top=1": {
+    "file": "KNS_Query-ea2539e2f9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%282163745%2C2159711%2C240795%2C139308%2C158770%29&%24select=Id%2CName%2CKnessetNum%2CStatusID%2CLastUpdatedDate&%24top=100": {
+    "file": "KNS_Bill-7429d0b0a6.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Status?%24orderby=Id&%24select=Id%2CDesc&%24top=100": {
+    "file": "KNS_Status-0efe725a90.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+eq+999999999&%24top=1": {
+    "file": "KNS_Person-460feea16f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+26&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_Bill-16a835746f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284298%2C4293%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-a73dfc4920.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=contains%28Name%2C%27%D7%97%D7%99%D7%A0%D7%95%D7%9A%27%29+and+KnessetNum+eq+25&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_Bill-d6f7e7113b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=false&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-f97761a3ce.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+26+and+SubTypeID+eq+54+and+StatusID+in+%28101%2C108%2C109%2C141%2C167%29&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_Bill-65805ea038.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284298%2C4294%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-2fc0d2c5ef.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=KnessetNum+eq+25+and+StatusID+eq+118&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_Bill-901832f6a5.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284191%2C4193%2C4190%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-a1f5fe05ff.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillInitiator?%24filter=PersonID+eq+30693+and+IsInitiator+eq+true&%24orderby=BillID+desc&%24select=BillID&%24top=100": {
+    "file": "KNS_BillInitiator-a9c19a7007.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillInitiator?%24filter=PersonID+eq+30693+and+IsInitiator+eq+true&%24orderby=BillID+desc&%24select=BillID&%24skip=100&%24top=100": {
+    "file": "KNS_BillInitiator-c573569f28.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24count=true&%24filter=Id+in+%282247079%2C2246519%2C2246462%2C2246344%2C2246103%2C2246089%2C2246055%2C2246046%2C2245956%2C2245918%2C2245894%2C2245868%2C2245840%2C2245806%2C2245767%2C2245708%2C2245672%2C2245641%2C2245597%2C2245583%2C2245563%2C2245530%2C2245510%2C2241276%2C2241236%2C2240459%2C2240445%2C2239384%2C2239174%2C2239066%2C2239013%2C2238541%2C2238067%2C2237942%2C2237706%2C2237092%2C2237089%2C2237087%2C2236954%2C2236436%2C2236314%2C2235745%2C2234092%2C2234091%2C2234090%2C2234088%2C2234087%2C2234084%2C2234082%2C2234081%2C2234079%2C2234078%2C2234076%2C2234075%2C2234073%2C2234072%2C2234071%2C2234070%2C2234069%2C2234068%2C2234065%2C2234064%2C2234063%2C2234060%2C2234038%2C2234036%2C2234035%2C2234034%2C2234033%2C2234032%2C2234031%2C2234030%2C2234029%2C2234028%2C2234027%2C2234025%2C2234024%2C2234023%2C2234022%2C2234020%2C2234019%2C2234018%2C2234016%2C2234014%2C2234013%2C2234012%2C2234010%2C2234008%2C2234006%2C2234004%2C2234002%2C2233960%2C2233000%2C2192117%2C2190773%2C2190772%2C2190770%2C2190769%2C2190765%2C2190623%2C2190517%2C2190516%2C2190513%2C2190512%2C2190503%2C2189994%2C2189805%2C2189804%2C2189803%2C2189802%2C2189801%2C2189800%2C2167313%2C2166720%2C2166531%2C2166058%2C2165268%2C2165024%2C2164668%2C2164136%2C2164135%2C2163969%2C2163248%2C2163044%2C2162690%2C2161234%2C2161079%2C2160767%2C2160742%2C2160741%2C2160522%2C2160320%2C2159545%2C2159544%2C2159346%2C2159259%2C2156721%2C2156717%2C2156716%2C2156714%2C2156713%2C2156711%2C2156710%2C2156594%2C2156588%2C2156587%2C2156584%2C2156580%2C2156575%2C2156572%29&%24orderby=LastUpdatedDate+desc&%24top=5": {
+    "file": "KNS_Bill-542bc31a89.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+2247079&%24top=1": {
+    "file": "KNS_Bill-4cd7ea0bf1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillInitiator?%24filter=BillID+eq+2247079&%24orderby=Ordinal&%24top=100": {
+    "file": "KNS_BillInitiator-a6ca621c1a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_DocumentBill?%24filter=BillID+eq+2247079&%24orderby=Id&%24top=100": {
+    "file": "KNS_DocumentBill-9fa6747236.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830121%2C30084%2C30808%2C30693%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-c895b7e03d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+1&%24top=1": {
+    "file": "KNS_Bill-43cad7463c.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Status?%24filter=TypeID+eq+2&%24orderby=Id&%24select=Id%2CDesc%2CIsActive&%24top=100": {
+    "file": "KNS_Status-317ad32627.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=KnessetNum+eq+26+and+IsCurrent+eq+true&%24orderby=CommitteeTypeID%2CName&%24top=100": {
+    "file": "KNS_Committee-698fcd213d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=KnessetNum+eq+25&%24orderby=CommitteeTypeID%2CName&%24top=100": {
+    "file": "KNS_Committee-4b638e53bf.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24count=true&%24filter=StartDate+ge+2026-11-29T00%3A00%3A00%2B02%3A00+and+StartDate+lt+2026-12-07T00%3A00%3A00%2B02%3A00&%24orderby=StartDate&%24top=5": {
+    "file": "KNS_CommitteeSession-ce451511c3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284298%2C4293%2C4294%2C4289%2C4288%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-45b9e4943e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24count=true&%24filter=StartDate+ge+2026-11-29T00%3A00%3A00%2B02%3A00+and+StartDate+lt+2026-11-30T00%3A00%3A00%2B02%3A00&%24orderby=StartDate&%24top=3": {
+    "file": "KNS_CommitteeSession-d5fa5c2202.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284298%2C4293%2C4294%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-c3533983ca.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=CommitteeSessionID+in+%282247720%2C2247825%2C2247828%29&%24orderby=CommitteeSessionID%2COrdinal&%24top=100": {
+    "file": "KNS_CmtSessionItem-7e27bf6509.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24count=true&%24filter=StartDate+ge+2026-10-30T00%3A00%3A00%2B02%3A00+and+StartDate+lt+2026-11-30T00%3A00%3A00%2B02%3A00&%24orderby=StartDate+desc&%24top=5": {
+    "file": "KNS_PlenumSession-8cc5b29d0b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24count=true&%24filter=IsBasicLaw+eq+true&%24orderby=PublicationDate+desc&%24top=5": {
+    "file": "KNS_IsraelLaw-701c2a0f96.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24count=true&%24filter=contains%28Name%2C%27%D7%97%D7%95%D7%A7%27%29+and+contains%28Name%2C%27%D7%94%D7%97%D7%99%D7%A0%D7%95%D7%9A%27%29+and+LawValidityDesc+eq+%27%D7%AA%D7%A7%D7%A3%27&%24orderby=PublicationDate+desc&%24top=5": {
+    "file": "KNS_IsraelLaw-3a719c167b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_GovMinistry-672baf8640.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=100&%24top=100": {
+    "file": "KNS_GovMinistry-7f51507a0a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=200&%24top=100": {
+    "file": "KNS_GovMinistry-c0101b2190.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=300&%24top=100": {
+    "file": "KNS_GovMinistry-d05ce89ae7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=400&%24top=100": {
+    "file": "KNS_GovMinistry-d2191dea5c.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=500&%24top=100": {
+    "file": "KNS_GovMinistry-12c0db9e62.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=600&%24top=100": {
+    "file": "KNS_GovMinistry-4df5d0e59a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=700&%24top=100": {
+    "file": "KNS_GovMinistry-1e1749a86f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=800&%24top=100": {
+    "file": "KNS_GovMinistry-867f5b2acf.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_GovMinistry?%24orderby=Id&%24select=Id%2CName&%24skip=900&%24top=100": {
+    "file": "KNS_GovMinistry-fe762a0a9b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Query?%24count=true&%24orderby=SubmitDate+desc&%24top=5": {
+    "file": "KNS_Query-26855b7d4a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830720%2C30820%2C30686%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-ef63ca1fb1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Query?%24count=true&%24filter=KnessetNum+eq+25+and+GovMinistryID+in+%281081%2C1082%2C1083%2C1084%2C1085%2C1086%2C1087%2C1088%2C1089%2C1090%2C1091%2C1092%2C1093%2C1094%2C1095%2C1096%2C1097%2C1098%2C1099%2C1100%2C1101%2C1102%2C1103%2C1104%2C1105%2C1106%2C1107%2C1108%2C1109%2C1110%2C1111%2C1112%2C1113%2C1114%2C1115%2C1116%2C1117%2C1118%29+and+StatusID+in+%289%29&%24orderby=SubmitDate+desc&%24top=5": {
+    "file": "KNS_Query-4750e4ec97.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830894%2C30720%2C23631%2C30810%2C30693%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-184b23f5ad.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Query?%24count=true&%24filter=PersonID+eq+30720&%24orderby=SubmitDate+desc&%24top=3": {
+    "file": "KNS_Query-96f15d0c0b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830720%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-9556f079cd.json",
+    "status": 200
+  }
+}

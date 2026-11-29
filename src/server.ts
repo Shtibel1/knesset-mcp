@@ -1,0 +1,259 @@
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { BILL_SUBTYPES, KnessetClient, VERSION, type KnessetClientOptions } from "./lib/knesset.js";
+
+const json = (value: unknown) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
+  structuredContent: value as Record<string, unknown>,
+});
+
+const fail = (err: unknown) => ({
+  isError: true,
+  content: [{ type: "text" as const, text: err instanceof Error ? err.message : String(err) }],
+});
+
+function safe<A>(fn: (args: A) => unknown | Promise<unknown>) {
+  return async (args: A) => {
+    try {
+      return json(await fn(args));
+    } catch (err) {
+      return fail(err);
+    }
+  };
+}
+
+const isoDate = (what: string) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD").describe(what);
+const knessetNum = z.number().int().min(1).max(60).describe("Knesset term number, e.g. 25 or 26 (default: the current Knesset)");
+const limit = (def: number) => z.number().int().min(1).max(100).optional().describe(`Max results, 1-100 (default ${def})`);
+const personId = z.number().int().min(1).describe("Knesset person id (find it with search_members)");
+
+const resource = (uri: URL, value: unknown) => ({
+  contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(value, null, 2) }],
+});
+
+const idParam = (value: string | string[], what: string): number => {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`Invalid ${what}: ${value}`);
+  return n;
+};
+
+/**
+ * Build the MCP server. Pass client options, or an existing KnessetClient to share
+ * its response cache across server instances (the stateless HTTP transport does this).
+ */
+export function createServer(options: KnessetClientOptions | KnessetClient = {}): McpServer {
+  const server = new McpServer({ name: "knesset-mcp", version: VERSION });
+  const knesset = options instanceof KnessetClient ? options : new KnessetClient(options);
+
+  server.registerTool(
+    "get_knesset_overview",
+    {
+      title: "Knesset overview",
+      description:
+        "Snapshot of the current Knesset: term number and start date, seats per faction (סיעה), number of bills (total, private members' bills, passed their third reading), active committees, committee sessions in the next 7 days and the latest plenum session. A good first call.",
+      inputSchema: {},
+    },
+    safe(() => knesset.getOverview()),
+  );
+
+  server.registerTool(
+    "list_factions",
+    {
+      title: "Knesset factions",
+      description: "Factions (סיעות) of a Knesset term. For the current Knesset each current faction includes its number of members (seats). Former factions are hidden unless include_former is true.",
+      inputSchema: {
+        knesset_num: knessetNum.optional(),
+        include_former: z.boolean().optional().describe("Include factions that no longer exist (default false)"),
+      },
+    },
+    safe((a: { knesset_num?: number; include_former?: boolean }) => knesset.listFactions(a)),
+  );
+
+  server.registerTool(
+    "search_members",
+    {
+      title: "Search Knesset members",
+      description:
+        "Find Knesset members and ministers by Hebrew name (first name, last name or both, any order, e.g. 'נתניהו', 'בנימין נתניהו'). Returns person_id (use it with get_member, search_bills and search_queries), current faction and current roles (minister, committee chair/member, Knesset speaker...). Searches current members by default.",
+      inputSchema: {
+        query: z.string().min(1).describe("Hebrew name or part of it; several words must all match"),
+        current_only: z.boolean().optional().describe("Only people currently serving (default true); set false to include former members"),
+        limit: limit(20),
+      },
+    },
+    safe((a: { query: string; current_only?: boolean; limit?: number }) => knesset.searchMembers(a.query, a)),
+  );
+
+  server.registerTool(
+    "get_member",
+    {
+      title: "Knesset member profile",
+      description:
+        "Profile of one person: current faction and roles (ministerial offices with ministry, committee positions), every faction and Knesset term served, number of bills initiated and parliamentary questions asked, the five most recently updated bills they initiated and their earlier roles.",
+      inputSchema: { person_id: personId },
+    },
+    safe(({ person_id }: { person_id: number }) => knesset.getMember(person_id)),
+  );
+
+  server.registerTool(
+    "search_bills",
+    {
+      title: "Search bills",
+      description:
+        "Search bills (הצעות חוק) by Hebrew words in the title, Knesset term, kind (government / private members' / committee), legislative status text (e.g. 'קריאה ראשונה', 'התקבלה בקריאה שלישית'), or initiator (the 150 most recent bills they initiated). Newest activity first. Returns status, handling committee and law number. With no filters it lists the current Knesset's most recently updated bills.",
+      inputSchema: {
+        query: z.string().optional().describe("Hebrew words that must all appear in the bill's name"),
+        knesset_num: knessetNum.optional(),
+        kind: z.enum(Object.keys(BILL_SUBTYPES) as [keyof typeof BILL_SUBTYPES, ...(keyof typeof BILL_SUBTYPES)[]]).optional().describe("government, private (private member's bill) or committee"),
+        status: z.string().optional().describe("Text contained in the status, e.g. 'קריאה ראשונה' (see list_bill_statuses)"),
+        passed_only: z.boolean().optional().describe("Only bills that passed their third reading, i.e. became law (ignores status)"),
+        initiator_person_id: personId.optional(),
+        limit: limit(20),
+      },
+    },
+    safe((a: Parameters<KnessetClient["searchBills"]>[0]) => knesset.searchBills(a)),
+  );
+
+  server.registerTool(
+    "get_bill",
+    {
+      title: "Bill details",
+      description: "Full record of one bill: name, kind, status, handling committee, law number and publication details (Reshumot), initiators and co-signers with names, and links to the bill documents.",
+      inputSchema: { bill_id: z.number().int().min(1).describe("Bill id (find it with search_bills)") },
+    },
+    safe(({ bill_id }: { bill_id: number }) => knesset.getBill(bill_id)),
+  );
+
+  server.registerTool(
+    "list_bill_statuses",
+    {
+      title: "Bill statuses",
+      description: "All legislative statuses a bill can have (e.g. 'אושרה בוועדה לקריאה ראשונה', 'התקבלה בקריאה שלישית') with their ids, to use as the `status` filter of search_bills.",
+      inputSchema: {},
+    },
+    safe(() => knesset.listBillStatuses()),
+  );
+
+  server.registerTool(
+    "list_committees",
+    {
+      title: "Knesset committees",
+      description: "Committees of a Knesset term (standing, special, joint, sub-committees) with type, parent committee and contact email. Only currently active committees unless current_only is false.",
+      inputSchema: {
+        knesset_num: knessetNum.optional(),
+        current_only: z.boolean().optional().describe("Only active committees (default true)"),
+      },
+    },
+    safe((a: { knesset_num?: number; current_only?: boolean }) => knesset.listCommittees(a)),
+  );
+
+  server.registerTool(
+    "get_committee_sessions",
+    {
+      title: "Committee sessions",
+      description:
+        "Committee sessions in a date range (Israel time), earliest first, with committee name, start time, location, status and links. Defaults to the next 7 days from today. Set include_items to also return each session's agenda (bills and topics). Range is limited to 62 days.",
+      inputSchema: {
+        committee_id: z.number().int().min(1).optional().describe("Only this committee (see list_committees)"),
+        from_date: isoDate("First day, YYYY-MM-DD (default: today in Israel)").optional(),
+        to_date: isoDate("Last day, inclusive (default: from_date + 7 days)").optional(),
+        include_items: z.boolean().optional().describe("Include the agenda items of each session (default false)"),
+        limit: limit(50),
+      },
+    },
+    safe((a: Parameters<KnessetClient["getCommitteeSessions"]>[0]) => knesset.getCommitteeSessions(a)),
+  );
+
+  server.registerTool(
+    "get_plenum_sessions",
+    {
+      title: "Plenum sessions",
+      description: "Plenum (מליאה) sessions in a date range, latest first. Defaults to the last 30 days up to today (Israel time).",
+      inputSchema: {
+        from_date: isoDate("First day, YYYY-MM-DD (default: 30 days before to_date)").optional(),
+        to_date: isoDate("Last day, inclusive (default: today in Israel)").optional(),
+        limit: limit(30),
+      },
+    },
+    safe((a: Parameters<KnessetClient["getPlenumSessions"]>[0]) => knesset.getPlenumSessions(a)),
+  );
+
+  server.registerTool(
+    "search_laws",
+    {
+      title: "Search Israeli laws",
+      description: "Search the Knesset's register of Israeli laws (חוקי מדינת ישראל) by Hebrew words in the name. Filter to Basic Laws (חוקי יסוד) or laws still in force. Returns publication dates, latest amendment and validity.",
+      inputSchema: {
+        query: z.string().optional().describe("Hebrew words that must all appear in the law's name, e.g. 'חוק החינוך'"),
+        basic_only: z.boolean().optional().describe("Only Basic Laws (חוקי יסוד)"),
+        valid_only: z.boolean().optional().describe("Only laws currently in force (תקף)"),
+        limit: limit(20),
+      },
+    },
+    safe((a: Parameters<KnessetClient["searchLaws"]>[0]) => knesset.searchLaws(a)),
+  );
+
+  server.registerTool(
+    "search_queries",
+    {
+      title: "Search parliamentary questions",
+      description:
+        "Search parliamentary questions (שאילתות) put to ministers: by Hebrew words in the subject, asking member, ministry name (e.g. 'משרד הבריאות'), Knesset term or status (e.g. 'נענתה'). Newest first (all Knesset terms unless filtered). Shows who asked which ministry, when, and whether and when it was answered.",
+      inputSchema: {
+        query: z.string().optional().describe("Hebrew words that must all appear in the subject"),
+        person_id: personId.optional(),
+        ministry: z.string().optional().describe("Text contained in the ministry's name"),
+        status: z.string().optional().describe("Text contained in the status, e.g. 'נענתה'"),
+        knesset_num: knessetNum.optional(),
+        limit: limit(20),
+      },
+    },
+    safe((a: Parameters<KnessetClient["searchQueries"]>[0]) => knesset.searchQueries(a)),
+  );
+
+  // ---- resources --------------------------------------------------------------------
+
+  server.registerResource(
+    "overview",
+    "knesset://overview",
+    { title: "Knesset overview", description: "Current Knesset snapshot (same as get_knesset_overview).", mimeType: "application/json" },
+    async (uri) => resource(uri, await knesset.getOverview()),
+  );
+
+  server.registerResource(
+    "factions",
+    "knesset://factions",
+    { title: "Current factions", description: "Factions of the current Knesset with their seat counts.", mimeType: "application/json" },
+    async (uri) => resource(uri, await knesset.listFactions()),
+  );
+
+  server.registerResource(
+    "committees",
+    "knesset://committees",
+    { title: "Active committees", description: "Active committees of the current Knesset.", mimeType: "application/json" },
+    async (uri) => resource(uri, await knesset.listCommittees()),
+  );
+
+  server.registerResource(
+    "bill-statuses",
+    "knesset://bill-statuses",
+    { title: "Bill statuses", description: "Every legislative status a bill can have.", mimeType: "application/json" },
+    async (uri) => resource(uri, await knesset.listBillStatuses()),
+  );
+
+  server.registerResource(
+    "member",
+    new ResourceTemplate("knesset://member/{id}", { list: undefined }),
+    { title: "Knesset member profile", description: "Profile of a Knesset person by id (same as get_member).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getMember(idParam(id, "person id"))),
+  );
+
+  server.registerResource(
+    "bill",
+    new ResourceTemplate("knesset://bill/{id}", { list: undefined }),
+    { title: "Bill details", description: "Full record of a bill by id (same as get_bill).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getBill(idParam(id, "bill id"))),
+  );
+
+  return server;
+}

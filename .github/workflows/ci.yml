@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t knesset-mcp:ci .
+      - name: Smoke test the image
+        run: |
+          docker run -d --name mcp -p 3000:3000 -e ALLOWED_ORIGINS=https://ok.example knesset-mcp:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/healthz | grep -q '"status":"ok".*"version"'
+          body='{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+          hdr=(-H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${hdr[@]}" -H 'Origin: https://evil.example' -d "$body" http://127.0.0.1:3000/mcp)" = 403
+          curl -fsS "${hdr[@]}" -d "$body" http://127.0.0.1:3000/mcp | grep -q search_bills
+          test "$(docker inspect -f '{{.Config.User}}' mcp)" = node
+      - if: failure()
+        run: docker logs mcp
