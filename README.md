@@ -9,13 +9,13 @@
 [![MCP](https://img.shields.io/badge/Model_Context_Protocol-server-4f46e5)](https://modelcontextprotocol.io)
 ![Data](https://img.shields.io/badge/data-Knesset_open_data-312e81)
 
-**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, committee agendas, laws and parliamentary questions.**
+**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, how every member voted, committee agendas, laws and parliamentary questions.**
 
 </div>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#tools">Tools</a> · <a href="#live-example">Live example</a> · <a href="#architecture">Architecture</a> · <a href="#roadmap">Roadmap</a></p>
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, what the committees are discussing this week, the register of Israeli laws including the Basic Laws, and the parliamentary questions (שאילתות) put to ministers.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, every plenum vote (הצבעה) since 2003 with its tally, per-faction breakdown and each member's vote, what the committees are discussing this week, the register of Israeli laws including the Basic Laws, and the parliamentary questions (שאילתות) put to ministers.
 
 It talks directly to the Knesset's free, public OData service (`knesset.gov.il/OdataV4/ParliamentInfo`): no API key, no scraping. The server hides its quirks (100-row pages, undocumented query-length limits, an HTTP 473 for perfectly valid filters), joins the lookup tables (statuses, ministries, positions, committees, people) for you and returns clean, named JSON.
 
@@ -35,6 +35,9 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `list_committees` | Committees of a Knesset term (standing, special, joint, sub-committees) with type, parent committee and contact email. |
 | `get_committee_sessions` | Committee sessions in a date range (default: the next 7 days), earliest first, with committee name, time, location, status and links. `include_items` adds each session's agenda (the bills and topics). Optional `committee_id`. |
 | `get_plenum_sessions` | Plenum (מליאה) sessions in a date range, latest first (default: the last 30 days). |
+| `search_plenum_votes` | Plenum votes (הצבעות) back to 2003, newest first: by Hebrew words in the title, a date range, or `bill_id` for every vote on one bill (its readings). Date, time (electronic votes), method (electronic / roll-call / show of hands) and what "for" and "against" meant. |
+| `get_plenum_vote` | One vote in full: tally (for / against / abstain / present / absent), outcome by count, a **per-faction breakdown** using each member's faction on the day of the vote, and how every member voted. |
+| `get_member_votes` | A member's plenum voting record, newest first, with totals per result in the same date range; filter by dates or by result (e.g. only the votes they opposed). |
 | `search_laws` | The register of Israeli laws by Hebrew words in the name; filter to Basic Laws (חוקי יסוד) or laws in force. Publication date, latest amendment and validity. |
 | `search_queries` | Parliamentary questions by subject words, asking member, ministry name (`משרד הבריאות`), status (`נענתה`) and Knesset term. Who asked which ministry, when, and whether and when it was answered. |
 
@@ -48,6 +51,7 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `knesset://bill-statuses` | Every legislative status a bill can have |
 | `knesset://member/{id}` | Profile of a person by id (same as `get_member`) |
 | `knesset://bill/{id}` | Full record of a bill by id (same as `get_bill`) |
+| `knesset://vote/{id}` | Tally, faction breakdown and member votes of a plenum vote (same as `get_plenum_vote`) |
 
 Every tool returns human-readable JSON text and `structuredContent`. Bad input (unknown id, malformed date, a status that matches nothing, a range over 62 days) produces an MCP `isError` result with a clear message instead of crashing the session.
 
@@ -82,13 +86,15 @@ Then ask your agent things like:
 - "אילו הצעות חוק פרטיות אושרו בוועדה לקריאה ראשונה בכנסת ה-26?"
 - "מי יזם את הצעת חוק-יסוד: הממשלה (סייגים לכהונת ראש ממשלה)?"
 - "Show the latest parliamentary questions to the Ministry of Health that were answered."
+- "How did each faction vote on the bill limiting a Prime Minister's tenure?"
+- "באילו הצבעות במליאה הצביע עודד פורר נגד החודש?"
 
 ### Hosted: Streamable HTTP
 
 ```bash
 npx -y github:Shtibel1/knesset-mcp --http --port 3000
 # → knesset-mcp listening on http://127.0.0.1:3000/mcp
-curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.1.0"}
+curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.2.0"}
 ```
 
 ```json
@@ -140,6 +146,9 @@ Real output from the built server against the live Knesset API, run on **2026-11
 | `get_committee_sessions { from_date: "2026-11-29", to_date: "2026-11-29", include_items: true }` | 3 sessions today, with their agendas, e.g. the special committee on the Attorney-General bill (09:00, Interior Committee hall) |
 | `search_laws { basic_only: true }` | 19 Basic Laws, newest: חוק-יסוד: לימוד תורה (published 2026-07-15) |
 | `search_queries { ministry: "משרד הבריאות", status: "נענתה", knesset_num: 25 }` | 108 answered questions to the Ministry of Health, e.g. on the doctor-to-population ratio (asked 2026-05-13, answered 2026-06-23) |
+| `search_plenum_votes { bill_id: 2247079 }` *(2026-11-30)* | 1 vote: the preliminary reading on 25 Nov (roll-call), "for" = send it to a committee to prepare for first reading |
+| `get_plenum_vote { 46750 }` *(2026-11-30)* | **65 for, 48 against**, outcome "for"; Yashar! 21–0, Together 11–0, Joint List 11–0 … for; Likud 0–25, Shas 0–6, UTJ 0–6, Otzma 0–6, Religious Zionism 0–5 against |
+| `get_member_votes { 30121, from_date: "2026-11-01", result: "against" }` *(2026-11-30)* | Oded Forer: 7 for, 3 against, 1 present in November; the 3 votes against were the two Security Service (yeshiva students) bills and the bill on not returning terrorists' bodies |
 
 <details>
 <summary>Raw <code>get_bill</code> response (shortened)</summary>
@@ -167,7 +176,7 @@ Real output from the built server against the live Knesset API, run on **2026-11
 flowchart LR
   C["MCP client<br/>(Claude Desktop, Cursor, agents)"] -- stdio --> CLI[cli.ts]
   R["Remote agents"] -- "POST /mcp" --> H["http.ts<br/>stateless Streamable HTTP<br/>origin check · /healthz"]
-  CLI --> S["server.ts<br/>12 tools · 4 resources + 2 templates<br/>zod schemas · isError results"]
+  CLI --> S["server.ts<br/>15 tools · 4 resources + 3 templates<br/>zod schemas · isError results"]
   CLI -- "--http" --> H
   H -- "new server per request<br/>shared KnessetClient" --> S
   S --> K
@@ -180,7 +189,7 @@ flowchart LR
     K --> OD
     K --> DT
   end
-  K -- "HTTPS · OData v4 JSON" --> API["knesset.gov.il/OdataV4/ParliamentInfo<br/>KNS_Person · KNS_Bill · KNS_Committee ·<br/>KNS_CommitteeSession · KNS_IsraelLaw · KNS_Query …"]
+  K -- "HTTPS · OData v4 JSON" --> API["knesset.gov.il/OdataV4/ParliamentInfo<br/>KNS_Person · KNS_Bill · KNS_Committee ·<br/>KNS_CommitteeSession · KNS_PlenumVote · KNS_IsraelLaw · KNS_Query …"]
   APP["Your TS app"] -- import --> L
 ```
 
@@ -193,6 +202,7 @@ flowchart LR
 | Bills | `KNS_Bill` with `contains(Name, …)`, `SubTypeID`, `StatusID in (…)`; `KNS_Status`, `KNS_Committee`, `KNS_BillInitiator`, `KNS_Person`, `KNS_DocumentBill` joined for `get_bill` |
 | Sessions | `KNS_CommitteeSession` / `KNS_PlenumSession` with Israeli day boundaries (`+02:00` / `+03:00`), `KNS_CmtSessionItem` for agendas |
 | Laws and questions | `KNS_IsraelLaw`; `KNS_Query` with `KNS_GovMinistry`, `KNS_Status` and `KNS_Person` joins |
+| Plenum votes | `KNS_PlenumVote` (title, date, method, `ItemID` = the bill or agenda item); `KNS_PlenumVoteResult` (one row per member, `ResultCode` 6–11); `KNS_PersonToPosition` faction records valid on the vote's day for the faction breakdown; `$count` per result for a member's totals |
 
 ### Server quirks handled
 
@@ -200,6 +210,7 @@ flowchart LR
 - A parenthesised `(contains(...))` is answered with **HTTP 473**, so the filter builder only adds parentheses around `or` expressions.
 - Placeholder ids such as `-1` (a bill with no committee) inside an `in (...)` list also give **HTTP 473** and are dropped.
 - Query strings over roughly 2 KB give **HTTP 404**, so `in` lists keep commas unescaped and initiator searches are limited to the person's 150 newest bills.
+- Roll-call (שמית) votes are stored at midnight with no time of day, so `time` is `null` for them instead of a fake `00:00`.
 - `+` is not accepted for spaces (`%20` is used), and Israeli day boundaries use the correct UTC offset on either side of daylight-saving time.
 
 ### Layout
@@ -218,8 +229,8 @@ scripts/
   record-fixtures.mjs  re-records every fixture from the live API and prints each result
 test/
   scenarios.mjs    the live calls whose responses are recorded (shared by the recorder and the tests)
-  fixtures/        real Knesset API responses recorded on 2026-11-29
-  *.test.ts        68 vitest tests; fetch replays the fixtures, so CI never hits the network
+  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30)
+  *.test.ts        80 vitest tests; fetch replays the fixtures, so CI never hits the network
 ```
 
 ## Development
@@ -229,6 +240,7 @@ npm test                  # vitest, replaying recorded Knesset responses (no net
 npm run typecheck
 npm run build
 npm run record-fixtures   # refresh fixtures from the live API (then update expected numbers)
+npm run record-fixtures -- --only '^vote'   # re-record only matching scenarios, merged into the manifest
 ```
 
 ## Attribution
@@ -238,9 +250,10 @@ This is an unofficial client. All data comes from the [Knesset](https://main.kne
 ## Roadmap
 
 - [ ] Publish to npm so `npx knesset-mcp` works without the GitHub shorthand
-- [ ] Plenum votes and attendance
+- [ ] Plenum attendance and member voting statistics (agreement with own faction)
 - [ ] Bill history timeline (readings, committee decisions) from the bill-history tables
 - [ ] Committee members and chairs per committee
+- [x] Plenum votes: search, tally with per-faction breakdown, member voting records (v0.2.0)
 - [x] Members, factions, bills, committees, sessions, laws and questions with Streamable HTTP and Docker (v0.1.0)
 
 ## Contributing

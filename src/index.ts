@@ -13,9 +13,11 @@ export {
   MAX_LIMIT,
   BILL_SUBTYPES,
   STATUS_PASSED,
+  VOTE_RESULTS,
+  MEMBER_VOTE_FILTERS,
   SOURCE,
 } from "./lib/knesset.js";
-export type { BillKind, KnessetClientOptions } from "./lib/knesset.js";
+export type { BillKind, KnessetClientOptions, MemberVoteFilter, VoteResult } from "./lib/knesset.js";
 export { and, buildQueryString, containsAll, idsFilter, odataString } from "./lib/odata.js";
 export type { ODataQuery } from "./lib/odata.js";
 export { addDays, dayStart, isIsoDate, israelOffset, israelToday } from "./lib/dates.js";

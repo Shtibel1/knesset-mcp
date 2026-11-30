@@ -40,5 +40,18 @@ export const SCENARIOS = {
     { name: "queries default", run: (c) => c.searchQueries({ limit: 5 }) },
     { name: "queries ministry + status", run: (c) => c.searchQueries({ ministry: "משרד הבריאות", status: "נענתה", knesset_num: 25, limit: 5 }) },
     { name: "queries by person", run: (c) => c.searchQueries({ person_id: 30720, limit: 3 }) },
+    // v0.2.0 plenum votes (recorded 2026-11-30 with explicit dates/ids so they do not depend on `now`)
+    { name: "votes on bill 2247079", run: (c) => c.searchPlenumVotes({ bill_id: 2247079 }) },
+    { name: "votes text + range", run: (c) => c.searchPlenumVotes({ query: "שירות ביטחון", from_date: "2026-11-01", to_date: "2026-11-30", limit: 5 }) },
+    { name: "votes knesset 26 start", run: (c) => c.searchPlenumVotes({ from_date: "2026-11-01", to_date: "2026-11-30", limit: 50 }) },
+    { name: "votes bad range", run: (c) => c.searchPlenumVotes({ from_date: "2026-11-30", to_date: "2026-11-01" }), expectError: true },
+    { name: "vote 46750", run: (c) => c.getPlenumVote(46750) },
+    { name: "vote 46756", run: (c) => c.getPlenumVote(46756) },
+    { name: "vote electronic 46732", run: (c) => c.getPlenumVote(46732) },
+    { name: "vote 2003", run: (c) => c.getPlenumVote(6) },
+    { name: "vote unknown", run: (c) => c.getPlenumVote(999999999), expectError: true },
+    { name: "member votes 965 range", run: (c) => c.getMemberVotes(965, { from_date: "2026-11-01", to_date: "2026-11-30", limit: 10 }) },
+    { name: "member votes 30121 against", run: (c) => c.getMemberVotes(30121, { from_date: "2026-11-01", to_date: "2026-11-30", result: "against", limit: 5 }) },
+    { name: "member votes unknown", run: (c) => c.getMemberVotes(999999999), expectError: true },
   ],
 };

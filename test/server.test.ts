@@ -24,13 +24,16 @@ describe("MCP server", () => {
       "get_committee_sessions",
       "get_knesset_overview",
       "get_member",
+      "get_member_votes",
       "get_plenum_sessions",
+      "get_plenum_vote",
       "list_bill_statuses",
       "list_committees",
       "list_factions",
       "search_bills",
       "search_laws",
       "search_members",
+      "search_plenum_votes",
       "search_queries",
     ]);
     expect(tools.every((t) => (t.description ?? "").length > 80)).toBe(true);
@@ -66,6 +69,19 @@ describe("MCP server", () => {
     expect((res.structuredContent as { initiators: unknown[] }).initiators).toHaveLength(4);
   });
 
+  it("plenum vote tools chain from a bill to its vote and a member's record", async () => {
+    const client = await connect();
+    const search = await client.callTool({ name: "search_plenum_votes", arguments: { bill_id: 2247079 } });
+    expect(search.isError).toBeFalsy();
+    const voteId = (search.structuredContent as { votes: { vote_id: number }[] }).votes[0]!.vote_id;
+    const vote = await client.callTool({ name: "get_plenum_vote", arguments: { vote_id: voteId } });
+    expect((vote.structuredContent as { tally: { for: number } }).tally.for).toBe(65);
+    const record = await client.callTool({ name: "get_member_votes", arguments: { person_id: 30121, from_date: "2026-11-01", to_date: "2026-11-30", result: "against", limit: 5 } });
+    expect((record.structuredContent as { total_matches: number }).total_matches).toBe(3);
+    const bad = await client.callTool({ name: "get_member_votes", arguments: { person_id: 965, result: "maybe" } });
+    expect(bad.isError).toBe(true);
+  });
+
   it("get_committee_sessions accepts dates and agenda flag", async () => {
     const client = await connect();
     const res = await client.callTool({ name: "get_committee_sessions", arguments: { from_date: "2026-11-29", to_date: "2026-11-29", include_items: true, limit: 3 } });
@@ -93,7 +109,7 @@ describe("MCP server", () => {
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual(["knesset://bill-statuses", "knesset://committees", "knesset://factions", "knesset://overview"]);
     const { resourceTemplates } = await client.listResourceTemplates();
-    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://member/{id}"]);
+    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
 
     const factions = await client.readResource({ uri: "knesset://factions" });
     expect(JSON.parse((factions.contents[0] as { text: string }).text)).toMatchObject({ knesset_num: 26, total_members: 120 });
@@ -103,6 +119,9 @@ describe("MCP server", () => {
 
     const bill = await client.readResource({ uri: "knesset://bill/2247079" });
     expect(JSON.parse((bill.contents[0] as { text: string }).text).bill_id).toBe(2247079);
+
+    const vote = await client.readResource({ uri: "knesset://vote/46750" });
+    expect(JSON.parse((vote.contents[0] as { text: string }).text)).toMatchObject({ vote_id: 46750, outcome_by_count: "for" });
 
     await expect(client.readResource({ uri: "knesset://bill/abc" })).rejects.toThrow(/Invalid bill id/);
   });

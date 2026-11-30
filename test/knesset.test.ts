@@ -210,6 +210,99 @@ describe("laws and parliamentary questions", () => {
   });
 });
 
+describe("plenum votes", () => {
+  it("finds every plenum vote on a bill", async () => {
+    const r = await client().searchPlenumVotes({ bill_id: 2247079 });
+    expect(r.total_matches).toBe(1);
+    expect(r.votes[0]).toMatchObject({ vote_id: 46750, date: "2026-11-25", time: null, method: "שמית", item_id: 2247079, against_option: "לדחות את ההצעה" });
+    expect(r.votes[0]!.title).toContain("חוק-יסוד: הממשלה");
+  });
+
+  it("searches by title words within an Israeli date range", async () => {
+    const recorded: Recorded = { urls: [] };
+    const r = await client(recorded).searchPlenumVotes({ query: "שירות ביטחון", from_date: "2026-11-01", to_date: "2026-11-30", limit: 5 });
+    expect(r.votes.map((v) => v.vote_id)).toEqual([46756, 46755]);
+    expect(r.votes.every((v) => v.title!.includes("שירות ביטחון"))).toBe(true);
+    const filter = recorded.urls[0]!.searchParams.get("$filter")!;
+    expect(filter).toContain("VoteDateTime ge 2026-11-01T00:00:00+02:00");
+    expect(filter).toContain("VoteDateTime lt 2026-12-01T00:00:00+02:00");
+  });
+
+  it("lists the votes of a period newest first, keeping times of electronic votes", async () => {
+    const r = await client().searchPlenumVotes({ from_date: "2026-11-01", to_date: "2026-11-30", limit: 50 });
+    expect(r.total_matches).toBe(18);
+    const dates = r.votes.map((v) => v.date!);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(r.votes.find((v) => v.vote_id === 46732)).toMatchObject({ method: "אלקטרונית", time: "14:22" });
+    expect(r.votes.find((v) => v.vote_id === 46730)).toMatchObject({ time: null, subject: expect.stringContaining("מתן כהנא") });
+  });
+
+  it("validates date ranges before calling the API", async () => {
+    const c = new KnessetClient({ fetch: noNetwork });
+    await expect(c.searchPlenumVotes({ from_date: "2026-11-30", to_date: "2026-11-01" })).rejects.toThrow(/before/);
+    await expect(c.searchPlenumVotes({ from_date: "30/11/2026" })).rejects.toThrow(/YYYY-MM-DD/);
+    await expect(c.getMemberVotes(965, { to_date: "2026-02-30" })).rejects.toThrow(/YYYY-MM-DD/);
+  });
+
+  it("tallies a roll-call vote and breaks it down by faction", async () => {
+    const v = await client().getPlenumVote(46750);
+    expect(v.recorded_members).toBe(113);
+    expect(v.tally).toEqual({ for: 65, against: 48, abstain: 0, present: 0, voted: 0, absent: 0 });
+    expect(v.outcome_by_count).toBe("for");
+    expect(v.by_faction.reduce((s, f) => s + f.members, 0)).toBe(113);
+    expect(v.by_faction.find((f) => f.faction?.includes("הליכוד"))).toMatchObject({ members: 25, for: 0, against: 25 });
+    expect(v.by_faction.find((f) => f.faction?.includes("איזנקוט"))).toMatchObject({ members: 21, for: 21, against: 0 });
+    expect(v.members!.filter((m) => m.faction === null)).toHaveLength(0);
+  });
+
+  it("lists each member's vote, 'for' first, and can leave members out", async () => {
+    const v = await client().getPlenumVote(46756);
+    expect(v.tally.for).toBe(50);
+    expect(v.tally.against).toBe(62);
+    expect(v.outcome_by_count).toBe("against");
+    expect(v.members![0]!.result).toBe("for");
+    expect(v.members!.at(-1)!.result).toBe("against");
+    expect(v.members!.find((m) => m.person_id === 965)).toMatchObject({ name: "בנימין נתניהו", result: "for", faction: expect.stringContaining("הליכוד") });
+    const brief = await client().getPlenumVote(46756, { include_members: false });
+    expect(brief).not.toHaveProperty("members");
+    expect(brief.tally).toEqual(v.tally);
+  });
+
+  it("uses each member's faction on the day of the vote, also for old votes", async () => {
+    const v = await client().getPlenumVote(6);
+    expect(v).toMatchObject({ date: "2003-10-20", time: "19:54", no_confidence_motion: null });
+    expect(v.tally).toMatchObject({ for: 20, against: 46, abstain: 19, present: 1 });
+    expect(v.by_faction[0]).toMatchObject({ faction: "הליכוד", members: 30, against: 30 });
+    expect(v.by_faction.some((f) => f.faction === "שינוי התנועה החילונית")).toBe(true);
+  });
+
+  it("explains unknown vote ids", async () => {
+    await expect(client().getPlenumVote(999999999)).rejects.toThrow(/No plenum vote with id 999999999/);
+  });
+
+  it("returns a member's voting record with totals for the range", async () => {
+    const r = await client().getMemberVotes(965, { from_date: "2026-11-01", to_date: "2026-11-30", limit: 10 });
+    expect(r).toMatchObject({ name: "בנימין נתניהו", total_matches: 10, returned: 10 });
+    expect(r.summary).toEqual({ for: 4, against: 5, abstain: 0, present: 1, voted: 0, absent: 0 });
+    expect(r.results[0]).toMatchObject({ vote_id: 46756, date: "2026-11-25", result: "for", item_id: 2247328 });
+    expect(r.results.every((x) => x.title)).toBe(true);
+  });
+
+  it("filters a member's record by result", async () => {
+    const recorded: Recorded = { urls: [] };
+    const r = await client(recorded).getMemberVotes(30121, { from_date: "2026-11-01", to_date: "2026-11-30", result: "against", limit: 5 });
+    expect(r.total_matches).toBe(3);
+    expect(r.results.every((x) => x.result === "against")).toBe(true);
+    expect(r.summary.against).toBe(3);
+    expect(recorded.urls.some((u) => u.searchParams.get("$filter")?.includes("ResultCode eq 8") && u.searchParams.get("$orderby") === "VoteDate desc,Id desc")).toBe(true);
+  });
+
+  it("explains unknown people and bad result filters", async () => {
+    await expect(client().getMemberVotes(999999999)).rejects.toThrow(/No Knesset person with id 999999999/);
+    await expect(new KnessetClient({ fetch: noNetwork }).getMemberVotes(965, { result: "maybe" as never })).rejects.toThrow(/result must be one of/);
+  });
+});
+
 describe("HTTP behaviour", () => {
   it("retries transient failures with a growing delay and then succeeds", async () => {
     let calls = 0;

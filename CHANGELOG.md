@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — 2026-11-30
+
+Plenum votes.
+
+- `search_plenum_votes`: plenum votes back to 2003, newest first, by words in the title, an Israeli date range or `bill_id` (every plenum vote on one bill). Returns date, time (null for roll-call votes, which the API stores at midnight), method, the meaning of "for" and "against", and the item and plenum session ids.
+- `get_plenum_vote`: tally (for / against / abstain / present / absent / secret ballot), outcome by count, per-faction breakdown using each member's faction on the day of the vote, and each member's vote (`include_members: false` to omit).
+- `get_member_votes`: a member's voting record, newest first, filterable by date range and result, with totals per result over the same range.
+- Resource template `knesset://vote/{id}`.
+- `npm run record-fixtures -- --only <regex>` re-records only the matching scenarios and merges them into the manifest, so the other tests' expectations stay valid.
+- 80 tests (12 new), with vote fixtures recorded from the live API on 2026-11-30.
+
 ## 0.1.0 — 2026-11-29
 
 First release.

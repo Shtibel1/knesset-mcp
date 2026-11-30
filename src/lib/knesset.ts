@@ -28,6 +28,15 @@ export type BillKind = keyof typeof BILL_SUBTYPES;
 /** KNS_Status id for "התקבלה בקריאה שלישית" (passed its third reading). */
 export const STATUS_PASSED = 118;
 
+/** KNS_PlenumVoteResult.ResultCode values. */
+export const VOTE_RESULTS = { present: 6, for: 7, against: 8, abstain: 9, absent: 10, voted: 11 } as const;
+export type VoteResult = keyof typeof VOTE_RESULTS;
+/** Results a member's voting record can be filtered by. */
+export const MEMBER_VOTE_FILTERS = ["for", "against", "abstain", "absent"] as const;
+export type MemberVoteFilter = (typeof MEMBER_VOTE_FILTERS)[number];
+const RESULT_BY_CODE = new Map<number, VoteResult>(Object.entries(VOTE_RESULTS).map(([k, v]) => [v, k as VoteResult]));
+const RESULT_ORDER: VoteResult[] = ["for", "against", "abstain", "present", "voted", "absent"];
+
 export class KnessetApiError extends Error {
   constructor(
     message: string,
@@ -67,6 +76,21 @@ const date10 = (v: unknown): string | null => (typeof v === "string" && v.length
 const dateTime = (v: unknown): string | null => (typeof v === "string" && v.length >= 16 ? v.slice(0, 16) : null);
 const clip = (v: string | null, max: number): string | null => (v !== null && v.length > max ? `${v.slice(0, max - 1)}…` : v);
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+/** Roll-call (שמית) votes are stored at midnight with no time of day. */
+const voteTime = (v: unknown): string | null => (typeof v === "string" && v.length >= 16 && !v.slice(11).startsWith("00:00:00") ? v.slice(11, 16) : null);
+
+function validateRange(from?: string, to?: string): void {
+  for (const d of [from, to]) if (d !== undefined && !isIsoDate(d)) throw new KnessetApiError("from_date and to_date must be valid YYYY-MM-DD dates");
+  if (from && to && to < from) throw new KnessetApiError("to_date must not be before from_date");
+}
+
+/** `field ge <from> and field lt <day after to>`, in Israeli day boundaries; either side optional. */
+function dateRange(field: string, from?: string, to?: string): (string | undefined)[] {
+  return [from ? `${field} ge ${dayStart(from)}` : undefined, to ? `${field} lt ${dayStart(addDays(to, 1))}` : undefined];
+}
+
+type Tally = Record<VoteResult, number>;
+const emptyTally = (): Tally => ({ for: 0, against: 0, abstain: 0, present: 0, voted: 0, absent: 0 });
 
 export class KnessetClient {
   private readonly baseUrl: string;
@@ -648,5 +672,164 @@ export class KnessetClient {
       replied: date10(q.ReplyMinisterDate),
     }));
     return { total_matches: page.count ?? results.length, returned: results.length, results, source: SOURCE };
+  }
+
+  // ---- plenum votes ------------------------------------------------------------------
+
+  private voteSummary(v: Row) {
+    return {
+      vote_id: v.Id as number,
+      date: date10(v.VoteDateTime),
+      time: voteTime(v.VoteDateTime),
+      title: text(v.VoteTitle),
+      subject: text(v.VoteSubject),
+      method: text(v.VoteMethodDesc),
+      for_option: text(v.ForOptionDesc),
+      against_option: text(v.AgainstOptionDesc),
+      no_confidence_motion: (v.IsNoConfidenceInGov as boolean | null) ?? null,
+      item_id: (v.ItemID as number | null) ?? null,
+      plenum_session_id: (v.SessionID as number | null) ?? null,
+    };
+  }
+
+  /** Plenum votes, newest first: by words in the title, date range or the bill (agenda item) voted on. */
+  async searchPlenumVotes(opts: { query?: string; from_date?: string; to_date?: string; bill_id?: number; limit?: number } = {}) {
+    validateRange(opts.from_date, opts.to_date);
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const page = await this.query("KNS_PlenumVote", {
+      filter: and(
+        ...(opts.query?.trim() ? containsAll("VoteTitle", opts.query) : []),
+        ...dateRange("VoteDateTime", opts.from_date, opts.to_date),
+        opts.bill_id !== undefined ? `ItemID eq ${opts.bill_id}` : undefined,
+      ),
+      orderby: "VoteDateTime desc,Id desc",
+      top: limit,
+      count: true,
+    });
+    const votes = page.rows.map((v) => this.voteSummary(v));
+    return { total_matches: page.count ?? votes.length, returned: votes.length, votes, source: SOURCE };
+  }
+
+  /** Faction of each person on an Israeli calendar day, from "faction member" position records. */
+  private async factionsOn(personIds: number[], date: string): Promise<Map<number, string>> {
+    const out = new Map<number, { name: string; start: string }>();
+    const unique = [...new Set(personIds)];
+    for (let i = 0; i < unique.length; i += 120) {
+      const rows = await this.queryAll(
+        "KNS_PersonToPosition",
+        {
+          filter: and(
+            idsFilter("PersonID", unique.slice(i, i + 120)),
+            `PositionID eq ${POSITION_FACTION_MEMBER}`,
+            `StartDate lt ${dayStart(addDays(date, 1))}`,
+            `FinishDate ge ${dayStart(date)} or FinishDate eq null`,
+          ),
+          select: ["PersonID", "FactionName", "StartDate"],
+          orderby: "Id",
+        },
+        600,
+      );
+      for (const r of rows) {
+        const prev = out.get(r.PersonID);
+        const start = String(r.StartDate ?? "");
+        if (r.FactionName && (!prev || start > prev.start)) out.set(r.PersonID, { name: r.FactionName, start });
+      }
+    }
+    return new Map([...out].map(([id, f]) => [id, f.name]));
+  }
+
+  /** One plenum vote with its tally, a per-faction breakdown and (optionally) how each member voted. */
+  async getPlenumVote(voteId: number, opts: { include_members?: boolean } = {}) {
+    const votePage = await this.query("KNS_PlenumVote", { filter: `Id eq ${voteId}`, top: 1 });
+    const v = votePage.rows[0];
+    if (!v) throw new KnessetApiError(`No plenum vote with id ${voteId} (find ids with search_plenum_votes)`);
+    const results = await this.queryAll(
+      "KNS_PlenumVoteResult",
+      { filter: `VoteID eq ${voteId}`, select: ["MkId", "ResultCode", "FirstName", "LastName"], orderby: "Id" },
+      300,
+    );
+    const date = date10(v.VoteDateTime);
+    const factions = date && results.length ? await this.factionsOn(results.map((r) => r.MkId), date) : new Map<number, string>();
+    const tally = emptyTally();
+    const byFaction = new Map<string, Tally>();
+    const members = results.map((r) => {
+      const result = RESULT_BY_CODE.get(r.ResultCode) ?? "present";
+      const faction = factions.get(r.MkId) ?? null;
+      tally[result]++;
+      const f = byFaction.get(faction ?? "") ?? emptyTally();
+      f[result]++;
+      byFaction.set(faction ?? "", f);
+      return { person_id: r.MkId as number, name: `${r.FirstName ?? ""} ${r.LastName ?? ""}`.trim(), faction, result };
+    });
+    const decided = tally.for + tally.against;
+    const outcome = decided === 0 ? null : tally.for > tally.against ? "for" : tally.against > tally.for ? "against" : "tie";
+    const factionRows = [...byFaction]
+      .map(([faction, t]) => ({ faction: faction || null, members: Object.values(t).reduce((a, b) => a + b, 0), ...t }))
+      .sort((a, b) => b.members - a.members || (a.faction ?? "").localeCompare(b.faction ?? "", "he"));
+    members.sort((a, b) => RESULT_ORDER.indexOf(a.result) - RESULT_ORDER.indexOf(b.result) || a.name.localeCompare(b.name, "he"));
+    return {
+      ...this.voteSummary(v),
+      recorded_members: results.length,
+      tally,
+      outcome_by_count: outcome,
+      outcome_note:
+        "outcome_by_count compares the recorded for/against votes only; some decisions need a special majority (e.g. 61 members for parts of Basic Laws), and secret or show-of-hands votes may have no per-member records.",
+      by_faction: factionRows,
+      ...(opts.include_members ?? true ? { members } : {}),
+      source: SOURCE,
+    };
+  }
+
+  /** A member's plenum voting record, newest first, with totals per result in the same date range. */
+  async getMemberVotes(personId: number, opts: { from_date?: string; to_date?: string; result?: MemberVoteFilter; limit?: number } = {}) {
+    validateRange(opts.from_date, opts.to_date);
+    if (opts.result !== undefined && !MEMBER_VOTE_FILTERS.includes(opts.result)) throw new KnessetApiError(`result must be one of ${MEMBER_VOTE_FILTERS.join(", ")}`);
+    const limit = Math.min(opts.limit ?? 20, MAX_LIMIT);
+    const base = [`MkId eq ${personId}`, ...dateRange("VoteDate", opts.from_date, opts.to_date)];
+    const names = await this.personNames([personId]);
+    if (!names.has(personId)) throw new KnessetApiError(`No Knesset person with id ${personId} (find ids with search_members)`);
+    const countFor = (code: number) => this.query("KNS_PlenumVoteResult", { filter: and(...base, `ResultCode eq ${code}`), select: ["Id"], top: 1, count: true });
+    const [page, ...counts] = await Promise.all([
+      this.query("KNS_PlenumVoteResult", {
+        filter: and(...base, opts.result ? `ResultCode eq ${VOTE_RESULTS[opts.result]}` : undefined),
+        select: ["VoteID", "ResultCode"],
+        orderby: "VoteDate desc,Id desc",
+        top: limit,
+        count: true,
+      }),
+      ...RESULT_ORDER.map((r) => countFor(VOTE_RESULTS[r])),
+    ]);
+    const voteRows = page.rows.length
+      ? await this.queryAll("KNS_PlenumVote", {
+          filter: idsFilter("Id", page.rows.map((r) => r.VoteID)),
+          select: ["Id", "VoteDateTime", "VoteTitle", "VoteSubject", "VoteMethodDesc", "ItemID", "SessionID"],
+        })
+      : [];
+    const votes = new Map(voteRows.map((v) => [v.Id as number, v]));
+    const summary = Object.fromEntries(RESULT_ORDER.map((r, i) => [r, counts[i]!.count ?? null])) as Record<VoteResult, number | null>;
+    const results = page.rows.map((r) => {
+      const v = votes.get(r.VoteID);
+      return {
+        vote_id: r.VoteID as number,
+        date: v ? date10(v.VoteDateTime) : null,
+        time: v ? voteTime(v.VoteDateTime) : null,
+        title: v ? text(v.VoteTitle) : null,
+        subject: v ? text(v.VoteSubject) : null,
+        method: v ? text(v.VoteMethodDesc) : null,
+        item_id: v ? ((v.ItemID as number | null) ?? null) : null,
+        result: RESULT_BY_CODE.get(r.ResultCode) ?? "present",
+      };
+    });
+    return {
+      person_id: personId,
+      name: names.get(personId) ?? null,
+      from_date: opts.from_date ?? null,
+      to_date: opts.to_date ?? null,
+      summary,
+      total_matches: page.count ?? results.length,
+      returned: results.length,
+      results,
+      source: SOURCE,
+    };
   }
 }

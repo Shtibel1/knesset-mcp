@@ -1,0 +1,1 @@
+{"@odata.context":"https://knesset.gov.il/OdataV4/ParliamentInfo/$metadata#KNS_PlenumVoteResult(VoteID,ResultCode)","@odata.count":3,"value":[{"VoteID":46756,"ResultCode":8},{"VoteID":46755,"ResultCode":8},{"VoteID":46754,"ResultCode":8}]}

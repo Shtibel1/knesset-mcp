@@ -266,5 +266,161 @@
   "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830720%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
     "file": "KNS_Person-9556f079cd.json",
     "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24filter=ItemID+eq+2247079&%24orderby=VoteDateTime+desc%2CId+desc&%24top=20": {
+    "file": "KNS_PlenumVote-f9c2d5ef5d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24filter=contains%28VoteTitle%2C%27%D7%A9%D7%99%D7%A8%D7%95%D7%AA%27%29+and+contains%28VoteTitle%2C%27%D7%91%D7%99%D7%98%D7%97%D7%95%D7%9F%27%29+and+VoteDateTime+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24top=5": {
+    "file": "KNS_PlenumVote-f6264240be.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24filter=VoteDateTime+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24top=50": {
+    "file": "KNS_PlenumVote-706ca912d7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+eq+46750&%24top=1": {
+    "file": "KNS_PlenumVote-5f9c0d2abc.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+46750&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_PlenumVoteResult-5245a8b858.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+46750&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24skip=100&%24top=100": {
+    "file": "KNS_PlenumVoteResult-e58a94999b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%2830964%2C30925%2C30300%2C30969%2C30601%2C30836%2C30960%2C30948%2C30995%2C30840%2C30958%2C30857%2C30993%2C23641%2C30765%2C30804%2C23558%2C30835%2C30965%2C30102%2C30811%2C28513%2C30997%2C23511%2C30936%2C30069%2C30935%2C860%2C30949%2C30693%2C1025%2C30961%2C30981%2C30991%2C30963%2C30955%2C30847%2C30992%2C30058%2C30994%2C30968%2C30758%2C30843%2C30752%2C30971%2C560%2C30770%2C30683%2C30924%2C30967%2C30083%2C30833%2C30957%2C30686%2C30662%2C30719%2C30701%2C556%2C468%2C30951%2C12951%2C30106%2C427%2C30974%2C30818%2C23594%2C30938%2C30947%2C23560%2C30470%2C30996%2C30959%2C30927%2C30990%2C965%2C30695%2C30849%2C23551%2C30055%2C30853%2C1027%2C30713%2C30950%2C30558%2C30702%2C12938%2C30084%2C30121%2C30939%2C30672%2C30929%2C563%2C30970%2C30685%2C30057%2C30867%2C30807%2C30704%2C12959%2C23653%2C30953%2C30812%2C30930%2C30808%2C30966%2C30954%2C23591%2C30786%2C30928%2C30962%2C30975%2C30941%2C30926%29+and+PositionID+eq+54+and+StartDate+lt+2026-11-26T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2026-11-25T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24top=100": {
+    "file": "KNS_PersonToPosition-743ac77f33.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%2830964%2C30925%2C30300%2C30969%2C30601%2C30836%2C30960%2C30948%2C30995%2C30840%2C30958%2C30857%2C30993%2C23641%2C30765%2C30804%2C23558%2C30835%2C30965%2C30102%2C30811%2C28513%2C30997%2C23511%2C30936%2C30069%2C30935%2C860%2C30949%2C30693%2C1025%2C30961%2C30981%2C30991%2C30963%2C30955%2C30847%2C30992%2C30058%2C30994%2C30968%2C30758%2C30843%2C30752%2C30971%2C560%2C30770%2C30683%2C30924%2C30967%2C30083%2C30833%2C30957%2C30686%2C30662%2C30719%2C30701%2C556%2C468%2C30951%2C12951%2C30106%2C427%2C30974%2C30818%2C23594%2C30938%2C30947%2C23560%2C30470%2C30996%2C30959%2C30927%2C30990%2C965%2C30695%2C30849%2C23551%2C30055%2C30853%2C1027%2C30713%2C30950%2C30558%2C30702%2C12938%2C30084%2C30121%2C30939%2C30672%2C30929%2C563%2C30970%2C30685%2C30057%2C30867%2C30807%2C30704%2C12959%2C23653%2C30953%2C30812%2C30930%2C30808%2C30966%2C30954%2C23591%2C30786%2C30928%2C30962%2C30975%2C30941%2C30926%29+and+PositionID+eq+54+and+StartDate+lt+2026-11-26T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2026-11-25T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24skip=100&%24top=100": {
+    "file": "KNS_PersonToPosition-e3b908d704.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+eq+46756&%24top=1": {
+    "file": "KNS_PlenumVote-29fc052348.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+46756&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_PlenumVoteResult-ded7f41896.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+46756&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24skip=100&%24top=100": {
+    "file": "KNS_PlenumVoteResult-4d84176811.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%2830964%2C30925%2C30300%2C30969%2C30601%2C30836%2C30960%2C30948%2C30995%2C30840%2C30857%2C30993%2C23641%2C30765%2C30804%2C23558%2C30835%2C30965%2C30102%2C30811%2C28513%2C30997%2C30936%2C30069%2C30935%2C30860%2C860%2C30949%2C30693%2C1025%2C30961%2C30981%2C30991%2C30963%2C30955%2C30847%2C30992%2C30058%2C30994%2C30968%2C30758%2C30843%2C30752%2C30971%2C560%2C30770%2C30683%2C30924%2C30967%2C30083%2C30833%2C30957%2C30686%2C30662%2C30719%2C30701%2C556%2C468%2C30951%2C12951%2C30106%2C427%2C30974%2C30818%2C30938%2C30947%2C23560%2C30470%2C30996%2C30959%2C30927%2C30990%2C965%2C30695%2C30849%2C23551%2C30055%2C30853%2C1027%2C30713%2C30950%2C30558%2C30702%2C12938%2C30084%2C30121%2C30939%2C23556%2C30672%2C30929%2C563%2C30970%2C30685%2C30057%2C30867%2C30807%2C30704%2C12959%2C23653%2C30953%2C30812%2C30930%2C30808%2C30966%2C30954%2C23591%2C30786%2C30928%2C30962%2C30975%2C30941%2C30926%29+and+PositionID+eq+54+and+StartDate+lt+2026-11-26T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2026-11-25T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24top=100": {
+    "file": "KNS_PersonToPosition-ae688507d4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%2830964%2C30925%2C30300%2C30969%2C30601%2C30836%2C30960%2C30948%2C30995%2C30840%2C30857%2C30993%2C23641%2C30765%2C30804%2C23558%2C30835%2C30965%2C30102%2C30811%2C28513%2C30997%2C30936%2C30069%2C30935%2C30860%2C860%2C30949%2C30693%2C1025%2C30961%2C30981%2C30991%2C30963%2C30955%2C30847%2C30992%2C30058%2C30994%2C30968%2C30758%2C30843%2C30752%2C30971%2C560%2C30770%2C30683%2C30924%2C30967%2C30083%2C30833%2C30957%2C30686%2C30662%2C30719%2C30701%2C556%2C468%2C30951%2C12951%2C30106%2C427%2C30974%2C30818%2C30938%2C30947%2C23560%2C30470%2C30996%2C30959%2C30927%2C30990%2C965%2C30695%2C30849%2C23551%2C30055%2C30853%2C1027%2C30713%2C30950%2C30558%2C30702%2C12938%2C30084%2C30121%2C30939%2C23556%2C30672%2C30929%2C563%2C30970%2C30685%2C30057%2C30867%2C30807%2C30704%2C12959%2C23653%2C30953%2C30812%2C30930%2C30808%2C30966%2C30954%2C23591%2C30786%2C30928%2C30962%2C30975%2C30941%2C30926%29+and+PositionID+eq+54+and+StartDate+lt+2026-11-26T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2026-11-25T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24skip=100&%24top=100": {
+    "file": "KNS_PersonToPosition-bd3e7c218b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+eq+46732&%24top=1": {
+    "file": "KNS_PlenumVote-8a9dffbe8b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+46732&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_PlenumVoteResult-f64cc6811d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%2830470%2C30811%2C30083%2C30867%2C30704%2C30812%2C23558%2C12951%2C30804%2C30058%2C30847%2C23564%2C860%2C30938%2C30947%2C28513%2C30300%2C30849%2C30935%2C23551%2C30702%2C30055%2C30786%2C30835%2C30953%2C30853%2C563%2C23641%2C12959%2C30939%2C30833%2C30701%2C30057%2C23556%2C30765%2C30857%2C30672%2C30948%2C468%2C30846%2C30955%2C30936%2C30770%2C30601%29+and+PositionID+eq+54+and+StartDate+lt+2026-11-19T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2026-11-18T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24top=100": {
+    "file": "KNS_PersonToPosition-d4e70e6bf0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+eq+6&%24top=1": {
+    "file": "KNS_PlenumVote-94a6231701.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24filter=VoteID+eq+6&%24orderby=Id&%24select=MkId%2CResultCode%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_PlenumVoteResult-ebc8296be0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%28517%2C1056%2C454%2C477%2C552%2C549%2C1040%2C1030%2C1033%2C431%2C464%2C455%2C434%2C478%2C467%2C490%2C488%2C1052%2C458%2C1027%2C542%2C504%2C513%2C501%2C560%2C1039%2C1065%2C1067%2C474%2C476%2C483%2C456%2C430%2C479%2C1057%2C865%2C540%2C533%2C765%2C580%2C532%2C482%2C1061%2C498%2C1050%2C1037%2C1035%2C1028%2C471%2C1054%2C505%2C461%2C550%2C565%2C1029%2C1048%2C1042%2C1064%2C495%2C558%2C507%2C465%2C520%2C965%2C1055%2C1049%2C433%2C462%2C494%2C469%2C421%2C1043%2C526%2C1051%2C1046%2C1038%2C1047%2C563%2C1036%2C1026%2C512%2C1053%2C528%2C567%2C466%2C470%29+and+PositionID+eq+54+and+StartDate+lt+2003-10-21T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2003-10-20T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24top=100": {
+    "file": "KNS_PersonToPosition-dd6b11b0a5.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+eq+999999999&%24top=1": {
+    "file": "KNS_PlenumVote-7e7cbb114d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%28965%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-658d86e034.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDate+desc%2CId+desc&%24select=VoteID%2CResultCode&%24top=10": {
+    "file": "KNS_PlenumVoteResult-35af40ca35.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+7&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-bb0eff95d2.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+9&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-384e073bec.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+8&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-721fa9b087.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+10&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-ec7ec8de7d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+in+%2846756%2C46755%2C46754%2C46752%2C46751%2C46750%2C46745%2C46731%2C46730%2C46716%29&%24select=Id%2CVoteDateTime%2CVoteTitle%2CVoteSubject%2CVoteMethodDesc%2CItemID%2CSessionID&%24top=100": {
+    "file": "KNS_PlenumVote-1911214fae.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830121%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-741c3e56e1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+8&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-75e4319b61.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+10&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-7cc9482126.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+8&%24orderby=VoteDate+desc%2CId+desc&%24select=VoteID%2CResultCode&%24top=5": {
+    "file": "KNS_PlenumVoteResult-e555ac3292.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+7&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-233051a42b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+9&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-1a269b5543.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=Id+in+%2846756%2C46755%2C46754%29&%24select=Id%2CVoteDateTime%2CVoteTitle%2CVoteSubject%2CVoteMethodDesc%2CItemID%2CSessionID&%24top=100": {
+    "file": "KNS_PlenumVote-e9599c2597.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%28999999999%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-3bc4673549.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+6&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-1fd32f4da9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+965+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+11&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-829d28654e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+6&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-797c89fa65.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVoteResult?%24count=true&%24filter=MkId+eq+30121+and+VoteDate+ge+2026-11-01T00%3A00%3A00%2B02%3A00+and+VoteDate+lt+2026-12-01T00%3A00%3A00%2B02%3A00+and+ResultCode+eq+11&%24select=Id&%24top=1": {
+    "file": "KNS_PlenumVoteResult-1aa17f0c83.json",
+    "status": 200
   }
 }

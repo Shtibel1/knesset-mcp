@@ -1,6 +1,6 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { BILL_SUBTYPES, KnessetClient, VERSION, type KnessetClientOptions } from "./lib/knesset.js";
+import { BILL_SUBTYPES, KnessetClient, MEMBER_VOTE_FILTERS, VERSION, type KnessetClientOptions, type MemberVoteFilter } from "./lib/knesset.js";
 
 const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
@@ -213,6 +213,54 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
 
   // ---- resources --------------------------------------------------------------------
 
+  server.registerTool(
+    "search_plenum_votes",
+    {
+      title: "Search plenum votes",
+      description:
+        "Plenum (מליאה) votes (הצבעות), newest first, back to 2003: by Hebrew words in the vote title, a date range, or bill_id to get every plenum vote on one bill (its preliminary, first, second and third readings). Returns vote_id (use it with get_plenum_vote), date, title, voting method and what 'for' and 'against' meant.",
+      inputSchema: {
+        query: z.string().optional().describe("Hebrew words that must all appear in the vote title, e.g. 'שירות ביטחון'"),
+        from_date: isoDate("First day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        to_date: isoDate("Last day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        bill_id: z.number().int().min(1).optional().describe("Only votes on this bill (bill_id from search_bills / get_bill)"),
+        limit: limit(20),
+      },
+    },
+    safe((a: { query?: string; from_date?: string; to_date?: string; bill_id?: number; limit?: number }) => knesset.searchPlenumVotes(a)),
+  );
+
+  server.registerTool(
+    "get_plenum_vote",
+    {
+      title: "Plenum vote result",
+      description:
+        "One plenum vote in full: the tally (for / against / abstain / present / absent), the outcome by count, a per-faction breakdown using each member's faction on the day of the vote, and how every member voted. Set include_members false for just the tally and factions.",
+      inputSchema: {
+        vote_id: z.number().int().min(1).describe("Plenum vote id (from search_plenum_votes or get_member_votes)"),
+        include_members: z.boolean().optional().describe("List each member's vote (default true)"),
+      },
+    },
+    safe((a: { vote_id: number; include_members?: boolean }) => knesset.getPlenumVote(a.vote_id, a)),
+  );
+
+  server.registerTool(
+    "get_member_votes",
+    {
+      title: "Member voting record",
+      description:
+        "A member's plenum voting record, newest first: each vote's title, date and how they voted, plus totals of for / against / abstain / absent in the same date range. Filter by date range or by result (e.g. only the votes they opposed).",
+      inputSchema: {
+        person_id: personId,
+        from_date: isoDate("First day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        to_date: isoDate("Last day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        result: z.enum(MEMBER_VOTE_FILTERS).optional().describe("Only votes where the member voted this way"),
+        limit: limit(20),
+      },
+    },
+    safe((a: { person_id: number; from_date?: string; to_date?: string; result?: MemberVoteFilter; limit?: number }) => knesset.getMemberVotes(a.person_id, a)),
+  );
+
   server.registerResource(
     "overview",
     "knesset://overview",
@@ -253,6 +301,13 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
     new ResourceTemplate("knesset://bill/{id}", { list: undefined }),
     { title: "Bill details", description: "Full record of a bill by id (same as get_bill).", mimeType: "application/json" },
     async (uri, { id }) => resource(uri, await knesset.getBill(idParam(id, "bill id"))),
+  );
+
+  server.registerResource(
+    "vote",
+    new ResourceTemplate("knesset://vote/{id}", { list: undefined }),
+    { title: "Plenum vote", description: "Tally, faction breakdown and member votes of a plenum vote by id (same as get_plenum_vote).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getPlenumVote(idParam(id, "vote id"))),
   );
 
   return server;
