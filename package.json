@@ -1,6 +1,6 @@
 {
   "name": "knesset-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server for the Israeli Knesset's open parliamentary data: members, factions, bills and their status, committees and sessions, laws and parliamentary questions",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

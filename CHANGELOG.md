@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-03
+
+Committee membership.
+
+- `get_committee`: one committee with its chair(s), members, substitute members (ממלא מקום) and observers, each with their faction, seats per faction, the number of members who left (or the list with dates via `include_former`), the total number of sessions held and, for an active committee, the next five sessions. Membership is as of today for an active committee and as of its last day for a former one; `as_of` shows the committee on any date (e.g. the 25th Knesset's Finance Committee on 2024-01-01).
+- Resource template `knesset://committee/{id}`.
+- Faction names are trimmed ("הליכוד " and "הליכוד" no longer show up as two factions in vote breakdowns), and a member's faction can be limited to one Knesset term, so a committee seen on the day a new Knesset was sworn in shows its own term's factions.
+- 86 tests (6 new), with committee fixtures recorded from the live API on 2026-12-03.
+
 ## 0.2.0 — 2026-11-30
 
 Plenum votes.

@@ -37,6 +37,19 @@ export type MemberVoteFilter = (typeof MEMBER_VOTE_FILTERS)[number];
 const RESULT_BY_CODE = new Map<number, VoteResult>(Object.entries(VOTE_RESULTS).map(([k, v]) => [v, k as VoteResult]));
 const RESULT_ORDER: VoteResult[] = ["for", "against", "abstain", "present", "voted", "absent"];
 
+/** Committee roles, derived from KNS_Position ids, in display order. */
+export const COMMITTEE_ROLES = ["chair", "member", "substitute", "observer", "other"] as const;
+export type CommitteeRole = (typeof COMMITTEE_ROLES)[number];
+const COMMITTEE_ROLE_ORDER: readonly CommitteeRole[] = COMMITTEE_ROLES;
+/** 41 יו"ר ועדה, 42/66 חבר/ת ועדה, 67 מ"מ חבר ועדה, 663 משקיף ועדה. */
+const COMMITTEE_ROLE_BY_POSITION = new Map<number, CommitteeRole>([
+  [41, "chair"],
+  [42, "member"],
+  [66, "member"],
+  [67, "substitute"],
+  [663, "observer"],
+]);
+
 export class KnessetApiError extends Error {
   constructor(
     message: string,
@@ -543,6 +556,111 @@ export class KnessetClient {
     return { knesset_num: knessetNum, count: committees.length, committees, source: SOURCE };
   }
 
+  /**
+   * One committee with its membership on a given day: chairs, members, substitute members and observers,
+   * each with their faction on that day, seats per faction, and the committee's session count and next sessions.
+   * Defaults to today for an active committee and to its last day for a former one.
+   */
+  async getCommittee(committeeId: number, opts: { as_of?: string; include_former?: boolean } = {}) {
+    if (opts.as_of !== undefined && !isIsoDate(opts.as_of)) throw new KnessetApiError("as_of must be a valid YYYY-MM-DD date");
+    const page = await this.query("KNS_Committee", { filter: `Id eq ${committeeId}`, top: 1 });
+    const c = page.rows[0];
+    if (!c) throw new KnessetApiError(`No committee with id ${committeeId} (find ids with list_committees)`);
+    const today = israelToday(this.now());
+    const isCurrent = Boolean(c.IsCurrent);
+    const asOf = opts.as_of ?? (isCurrent ? today : (date10(c.FinishDate) ?? today));
+    const [positions, positionNames, sessionCount, upcoming] = await Promise.all([
+      this.queryAll(
+        "KNS_PersonToPosition",
+        { filter: `CommitteeID eq ${committeeId}`, select: ["Id", "PersonID", "PositionID", "StartDate", "FinishDate"], orderby: "Id" },
+        1000,
+      ),
+      this.positionNames(),
+      this.query("KNS_CommitteeSession", { filter: `CommitteeID eq ${committeeId}`, select: ["Id"], top: 1, count: true }),
+      isCurrent
+        ? this.query("KNS_CommitteeSession", {
+            filter: and(`CommitteeID eq ${committeeId}`, `StartDate ge ${dayStart(today)}`),
+            select: ["Id", "StartDate", "TypeDesc", "StatusDesc", "Location", "SessionUrl"],
+            orderby: "StartDate",
+            top: 5,
+          })
+        : Promise.resolve({ rows: [] } as Page),
+    ]);
+    // A position counts on `asOf` if it started by the end of that day and had not finished before it.
+    const activeOn = (r: Row) => {
+      const start = date10(r.StartDate);
+      const finish = date10(r.FinishDate);
+      return (start === null || start <= asOf) && (finish === null || finish >= asOf);
+    };
+    const active = new Map<number, { role: CommitteeRole; position: string; start_date: string | null }>();
+    const former = new Map<number, { role: CommitteeRole; position: string; start_date: string | null; finish_date: string | null }>();
+    for (const r of positions) {
+      const role = COMMITTEE_ROLE_BY_POSITION.get(r.PositionID) ?? "other";
+      const entry = { role, position: positionNames.get(r.PositionID) ?? String(r.PositionID), start_date: date10(r.StartDate) };
+      if (activeOn(r)) {
+        const prev = active.get(r.PersonID);
+        if (!prev || COMMITTEE_ROLE_ORDER.indexOf(role) < COMMITTEE_ROLE_ORDER.indexOf(prev.role)) active.set(r.PersonID, entry);
+      } else if ((date10(r.StartDate) ?? "") <= asOf) {
+        const finish = date10(r.FinishDate);
+        const prev = former.get(r.PersonID);
+        if (!prev || String(finish) > String(prev.finish_date)) former.set(r.PersonID, { ...entry, finish_date: finish });
+      }
+    }
+    for (const id of active.keys()) former.delete(id);
+    const ids = [...active.keys(), ...(opts.include_former ? former.keys() : [])];
+    const [names, factions] = await Promise.all([
+      ids.length ? this.personNames(ids) : Promise.resolve(new Map<number, string>()),
+      active.size ? this.factionsOn([...active.keys()], asOf, c.KnessetNum as number) : Promise.resolve(new Map<number, string>()),
+    ]);
+    const members = [...active]
+      .map(([id, e]) => ({ person_id: id, name: names.get(id) ?? null, faction: factions.get(id) ?? null, role: e.role, position: e.position, since: e.start_date }))
+      .sort((a, b) => COMMITTEE_ROLE_ORDER.indexOf(a.role) - COMMITTEE_ROLE_ORDER.indexOf(b.role) || (a.name ?? "").localeCompare(b.name ?? "", "he"));
+    const voting = members.filter((m) => m.role === "chair" || m.role === "member");
+    const seats = new Map<string, number>();
+    for (const m of voting) seats.set(m.faction ?? "", (seats.get(m.faction ?? "") ?? 0) + 1);
+    const count = (role: CommitteeRole) => members.filter((m) => m.role === role).length;
+    return {
+      committee_id: c.Id as number,
+      name: c.Name as string,
+      knesset_num: c.KnessetNum as number,
+      type: text(c.CommitteeTypeDesc),
+      permanence: text(c.AdditionalTypeDesc),
+      parent_committee: text(c.CommitteeParentName),
+      email: text(c.Email),
+      start_date: date10(c.StartDate),
+      finish_date: date10(c.FinishDate),
+      is_current: isCurrent,
+      as_of: asOf,
+      chairs: members.filter((m) => m.role === "chair").map((m) => ({ person_id: m.person_id, name: m.name, faction: m.faction })),
+      counts: { members: voting.length, chairs: count("chair"), substitutes: count("substitute"), observers: count("observer"), other: count("other") },
+      by_faction: [...seats]
+        .map(([faction, n]) => ({ faction: faction || null, members: n }))
+        .sort((a, b) => b.members - a.members || (a.faction ?? "").localeCompare(b.faction ?? "", "he")),
+      members,
+      ...(opts.include_former
+        ? {
+            former_members: [...former]
+              .map(([id, e]) => ({ person_id: id, name: names.get(id) ?? null, role: e.role, position: e.position, start_date: e.start_date, finish_date: e.finish_date }))
+              .sort((a, b) => String(b.finish_date).localeCompare(String(a.finish_date)) || (a.name ?? "").localeCompare(b.name ?? "", "he")),
+          }
+        : { former_members_count: former.size }),
+      sessions_total: sessionCount.count ?? null,
+      upcoming_sessions: upcoming.rows.map((s) => ({
+        session_id: s.Id as number,
+        start: dateTime(s.StartDate),
+        type: text(s.TypeDesc),
+        status: text(s.StatusDesc),
+        location: text(s.Location),
+        url: text(s.SessionUrl),
+      })),
+      note:
+        members.length === 0
+          ? `No membership records on ${asOf}. Committees of a new Knesset are staffed in the weeks after they are formed; try as_of or include_former.`
+          : "members counts the chair and regular members (חבר/ת ועדה); substitutes (ממלא מקום) and observers (משקיף) are listed separately. Factions are as of as_of.",
+      source: SOURCE,
+    };
+  }
+
   async getCommitteeSessions(opts: { committee_id?: number; from_date?: string; to_date?: string; include_items?: boolean; limit?: number }) {
     const from = opts.from_date ?? israelToday(this.now());
     const to = opts.to_date ?? addDays(from, 7);
@@ -710,8 +828,12 @@ export class KnessetClient {
     return { total_matches: page.count ?? votes.length, returned: votes.length, votes, source: SOURCE };
   }
 
-  /** Faction of each person on an Israeli calendar day, from "faction member" position records. */
-  private async factionsOn(personIds: number[], date: string): Promise<Map<number, string>> {
+  /**
+   * Faction of each person on an Israeli calendar day, from "faction member" position records.
+   * Pass `knessetNum` to only consider that term's factions: on the day a new Knesset is sworn in,
+   * both the outgoing and the incoming faction records cover the same day.
+   */
+  private async factionsOn(personIds: number[], date: string, knessetNum?: number): Promise<Map<number, string>> {
     const out = new Map<number, { name: string; start: string }>();
     const unique = [...new Set(personIds)];
     for (let i = 0; i < unique.length; i += 120) {
@@ -723,6 +845,7 @@ export class KnessetClient {
             `PositionID eq ${POSITION_FACTION_MEMBER}`,
             `StartDate lt ${dayStart(addDays(date, 1))}`,
             `FinishDate ge ${dayStart(date)} or FinishDate eq null`,
+            knessetNum !== undefined ? `KnessetNum eq ${knessetNum}` : undefined,
           ),
           select: ["PersonID", "FactionName", "StartDate"],
           orderby: "Id",
@@ -732,7 +855,9 @@ export class KnessetClient {
       for (const r of rows) {
         const prev = out.get(r.PersonID);
         const start = String(r.StartDate ?? "");
-        if (r.FactionName && (!prev || start > prev.start)) out.set(r.PersonID, { name: r.FactionName, start });
+        // Some faction names carry a trailing space ("הליכוד "); trim so they group with the clean spelling.
+        const name = text(r.FactionName);
+        if (name && (!prev || start > prev.start)) out.set(r.PersonID, { name, start });
       }
     }
     return new Map([...out].map(([id, f]) => [id, f.name]));

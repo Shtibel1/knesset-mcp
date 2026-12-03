@@ -131,6 +131,60 @@ describe("bills", () => {
   });
 });
 
+describe("committee membership", () => {
+  it("lists an active committee's chair, members and seats per faction as of today", async () => {
+    const c = await client().getCommittee(4288);
+    expect(c).toMatchObject({ committee_id: 4288, name: "הוועדה המסדרת", knesset_num: 26, is_current: true, as_of: "2026-11-29" });
+    expect(c.chairs).toEqual([{ person_id: 30084, name: "רועי פולקמן", faction: expect.stringContaining("איזנקוט") }]);
+    expect(c.counts).toEqual({ members: 22, chairs: 1, substitutes: 0, observers: 0, other: 0 });
+    // The chair also holds a plain "member" position; they are listed once, as chair.
+    expect(c.members.filter((m) => m.person_id === 30084)).toHaveLength(1);
+    expect(c.members[0]!.role).toBe("chair");
+    expect(c.members.every((m) => m.name && m.faction)).toBe(true);
+    expect(c.by_faction.reduce((s, f) => s + f.members, 0)).toBe(22);
+    expect(c.by_faction[0]).toMatchObject({ faction: expect.stringContaining("הליכוד"), members: 5 });
+    expect(c.former_members_count).toBe(3);
+    expect(c).not.toHaveProperty("former_members");
+    expect(c.sessions_total).toBe(11);
+    expect(c.upcoming_sessions.length).toBeGreaterThan(0);
+    expect(c.upcoming_sessions.every((s) => (s.start as string) >= "2026-11-29")).toBe(true);
+  });
+
+  it("lists members who left, latest first, when asked", async () => {
+    const c = await client().getCommittee(4288, { include_former: true });
+    expect(c.former_members!.map((m) => m.person_id).sort()).toEqual([30470, 30807, 30960]);
+    expect(c.former_members![0]).toMatchObject({ finish_date: "2026-11-23", role: "member" });
+    expect(c.former_members!.at(-1)).toMatchObject({ person_id: 30470, finish_date: "2026-11-18" });
+  });
+
+  it("shows a former committee as of its last day, with factions of its own Knesset", async () => {
+    const c = await client().getCommittee(4186);
+    expect(c).toMatchObject({ name: "ועדת הכספים", knesset_num: 25, is_current: false, as_of: "2026-11-10", sessions_total: 1154 });
+    expect(c.chairs).toEqual([{ person_id: 30842, name: "חנוך דב מלביצקי", faction: "הליכוד" }]);
+    expect(c.counts).toMatchObject({ members: 20, substitutes: 5 });
+    // On the swearing-in day of the 26th Knesset the 25th Knesset's faction must win, trimmed ("הליכוד ", not a 26th Knesset list).
+    expect(c.by_faction[0]).toEqual({ faction: "הליכוד", members: 5 });
+    expect(c.by_faction.some((f) => f.faction?.includes("איזנקוט"))).toBe(false);
+    expect(c.upcoming_sessions).toEqual([]);
+    expect(c.members.filter((m) => m.role === "substitute").every((m) => m.position === 'מ"מ חבר ועדה')).toBe(true);
+  });
+
+  it("shows the committee on any earlier day with as_of", async () => {
+    const c = await client().getCommittee(4186, { as_of: "2024-01-01", include_former: true });
+    expect(c.as_of).toBe("2024-01-01");
+    expect(c.chairs).toEqual([{ person_id: 526, name: "משה גפני", faction: "יהדות התורה" }]);
+    expect(c.counts).toMatchObject({ members: 19, substitutes: 7 });
+    expect(c.former_members).toHaveLength(11);
+    expect(c.former_members!.every((m) => (m.finish_date as string) < "2024-01-01")).toBe(true);
+  });
+
+  it("explains unknown committees and validates as_of before calling the API", async () => {
+    await expect(client().getCommittee(999999999)).rejects.toThrow(/No committee with id 999999999/);
+    const offline = new KnessetClient({ fetch: noNetwork, now: NOW });
+    await expect(offline.getCommittee(4288, { as_of: "2026-02-30" })).rejects.toThrow(/as_of must be a valid/);
+  });
+});
+
 describe("committees and sessions", () => {
   it("lists the active committees", async () => {
     const c = await client().listCommittees();

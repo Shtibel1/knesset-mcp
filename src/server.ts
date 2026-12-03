@@ -148,6 +148,21 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
   );
 
   server.registerTool(
+    "get_committee",
+    {
+      title: "Committee members and chairs",
+      description:
+        "One committee (ועדה) and who sits on it: chair(s), members, substitute members (ממלא מקום) and observers, each with their faction, seats per faction, members who left, the total number of sessions and (for an active committee) the next five sessions. Membership is as of today for an active committee and as of its last day for a former one; pass as_of to see the committee on any other day.",
+      inputSchema: {
+        committee_id: z.number().int().min(1).describe("Committee id (find it with list_committees)"),
+        as_of: isoDate("Membership on this Israeli date, YYYY-MM-DD (default: today, or the last day of a former committee)").optional(),
+        include_former: z.boolean().optional().describe("List members who left before as_of with their dates (default false: only their number)"),
+      },
+    },
+    safe((a: { committee_id: number; as_of?: string; include_former?: boolean }) => knesset.getCommittee(a.committee_id, a)),
+  );
+
+  server.registerTool(
     "get_committee_sessions",
     {
       title: "Committee sessions",
@@ -301,6 +316,13 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
     new ResourceTemplate("knesset://bill/{id}", { list: undefined }),
     { title: "Bill details", description: "Full record of a bill by id (same as get_bill).", mimeType: "application/json" },
     async (uri, { id }) => resource(uri, await knesset.getBill(idParam(id, "bill id"))),
+  );
+
+  server.registerResource(
+    "committee",
+    new ResourceTemplate("knesset://committee/{id}", { list: undefined }),
+    { title: "Committee members", description: "A committee with its chairs, members and seats per faction by id (same as get_committee).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getCommittee(idParam(id, "committee id"))),
   );
 
   server.registerResource(

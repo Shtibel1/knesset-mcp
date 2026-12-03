@@ -21,6 +21,7 @@ describe("MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "get_bill",
+      "get_committee",
       "get_committee_sessions",
       "get_knesset_overview",
       "get_member",
@@ -82,6 +83,17 @@ describe("MCP server", () => {
     expect(bad.isError).toBe(true);
   });
 
+  it("get_committee returns members with as_of and former members", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "get_committee", arguments: { committee_id: 4186, as_of: "2024-01-01", include_former: true } });
+    expect(res.isError).toBeFalsy();
+    const c = res.structuredContent as { as_of: string; chairs: { name: string }[]; former_members: unknown[] };
+    expect(c.as_of).toBe("2024-01-01");
+    expect(c.chairs[0]!.name).toBe("משה גפני");
+    expect(c.former_members).toHaveLength(11);
+    expect(text(res)).toContain('"role": "substitute"');
+  });
+
   it("get_committee_sessions accepts dates and agenda flag", async () => {
     const client = await connect();
     const res = await client.callTool({ name: "get_committee_sessions", arguments: { from_date: "2026-11-29", to_date: "2026-11-29", include_items: true, limit: 3 } });
@@ -94,6 +106,9 @@ describe("MCP server", () => {
     const missing = await client.callTool({ name: "get_member", arguments: { person_id: 999999999 } });
     expect(missing.isError).toBe(true);
     expect(text(missing)).toContain("No Knesset person with id 999999999");
+
+    const badAsOf = await client.callTool({ name: "get_committee", arguments: { committee_id: 4288, as_of: "29/11/2026" } });
+    expect(badAsOf.isError).toBe(true);
 
     const badDate = await client.callTool({ name: "get_committee_sessions", arguments: { from_date: "29/11/2026" } });
     expect(badDate.isError).toBe(true);
@@ -109,7 +124,7 @@ describe("MCP server", () => {
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual(["knesset://bill-statuses", "knesset://committees", "knesset://factions", "knesset://overview"]);
     const { resourceTemplates } = await client.listResourceTemplates();
-    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
+    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://committee/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
 
     const factions = await client.readResource({ uri: "knesset://factions" });
     expect(JSON.parse((factions.contents[0] as { text: string }).text)).toMatchObject({ knesset_num: 26, total_members: 120 });
@@ -122,6 +137,9 @@ describe("MCP server", () => {
 
     const vote = await client.readResource({ uri: "knesset://vote/46750" });
     expect(JSON.parse((vote.contents[0] as { text: string }).text)).toMatchObject({ vote_id: 46750, outcome_by_count: "for" });
+
+    const committee = await client.readResource({ uri: "knesset://committee/4288" });
+    expect(JSON.parse((committee.contents[0] as { text: string }).text)).toMatchObject({ committee_id: 4288, counts: { members: 22 } });
 
     await expect(client.readResource({ uri: "knesset://bill/abc" })).rejects.toThrow(/Invalid bill id/);
   });

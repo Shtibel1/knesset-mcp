@@ -53,5 +53,11 @@ export const SCENARIOS = {
     { name: "member votes 965 range", run: (c) => c.getMemberVotes(965, { from_date: "2026-11-01", to_date: "2026-11-30", limit: 10 }) },
     { name: "member votes 30121 against", run: (c) => c.getMemberVotes(30121, { from_date: "2026-11-01", to_date: "2026-11-30", result: "against", limit: 5 }) },
     { name: "member votes unknown", run: (c) => c.getMemberVotes(999999999), expectError: true },
+    // v0.3.0 committee membership (recorded 2026-12-03; `now` stays 2026-11-29, so "today" is 2026-11-29)
+    { name: "get committee 4288", run: (c) => c.getCommittee(4288) },
+    { name: "get committee 4288 incl. former", run: (c) => c.getCommittee(4288, { include_former: true }) },
+    { name: "get committee 4186 (25th Knesset)", run: (c) => c.getCommittee(4186) },
+    { name: "get committee 4186 as of 2024-01-01", run: (c) => c.getCommittee(4186, { as_of: "2024-01-01", include_former: true }) },
+    { name: "get committee unknown", run: (c) => c.getCommittee(999999999), expectError: true },
   ],
 };
