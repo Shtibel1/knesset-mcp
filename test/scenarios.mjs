@@ -59,5 +59,13 @@ export const SCENARIOS = {
     { name: "get committee 4186 (25th Knesset)", run: (c) => c.getCommittee(4186) },
     { name: "get committee 4186 as of 2024-01-01", run: (c) => c.getCommittee(4186, { as_of: "2024-01-01", include_former: true }) },
     { name: "get committee unknown", run: (c) => c.getCommittee(999999999), expectError: true },
+    // v0.4.0 member vote statistics (recorded 2026-12-10; `now` stays 2026-11-29)
+    { name: "vote stats 965 knesset 26", run: (c) => c.getMemberVoteStats(965, { from_date: "2026-11-10", to_date: "2026-11-30" }) },
+    { name: "vote stats 30993 departures", run: (c) => c.getMemberVoteStats(30993, { from_date: "2026-11-10", to_date: "2026-11-30" }) },
+    { name: "vote stats 30121 default range", run: (c) => c.getMemberVoteStats(30121) },
+    { name: "vote stats 1027 faction switch", run: (c) => c.getMemberVoteStats(1027, { from_date: "2024-03-01", to_date: "2024-03-31", max_votes: 400 }) },
+    { name: "vote stats 532 truncated", run: (c) => c.getMemberVoteStats(532, { from_date: "2025-06-01", to_date: "2025-07-31", max_votes: 50 }) },
+    { name: "vote stats 965 knesset 11", run: (c) => c.getMemberVoteStats(965, { knesset_num: 11 }), expectError: true },
+    { name: "vote stats unknown", run: (c) => c.getMemberVoteStats(999999999), expectError: true },
   ],
 };

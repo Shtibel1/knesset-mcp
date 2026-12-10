@@ -36,6 +36,13 @@ describe("OData helpers", () => {
     expect(qs).not.toContain("+");
     expect(buildQueryString({ top: 3 })).toBe("%24top=3");
   });
+
+  it("adds $expand with nested options, keeping commas literal", () => {
+    const qs = buildQueryString({ filter: "Id eq 1", expand: "VoteResults($filter=MkId in (965,532);$select=MkId,ResultCode)" });
+    expect(new URLSearchParams(qs).get("$expand")).toBe("VoteResults($filter=MkId in (965,532);$select=MkId,ResultCode)");
+    expect(qs).toContain("965,532");
+    expect(qs).not.toContain("+");
+  });
 });
 
 describe("Israel dates", () => {

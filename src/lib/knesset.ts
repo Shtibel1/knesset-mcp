@@ -37,6 +37,18 @@ export type MemberVoteFilter = (typeof MEMBER_VOTE_FILTERS)[number];
 const RESULT_BY_CODE = new Map<number, VoteResult>(Object.entries(VOTE_RESULTS).map(([k, v]) => [v, k as VoteResult]));
 const RESULT_ORDER: VoteResult[] = ["for", "against", "abstain", "present", "voted", "absent"];
 
+/** Votes get_member_vote_stats analyses by default / at most (newest first). */
+export const DEFAULT_STATS_VOTES = 300;
+export const MAX_STATS_VOTES = 1000;
+/** A faction line needs at least this many other faction members casting a vote. */
+export const FACTION_LINE_MIN_VOTERS = 2;
+/**
+ * Faction colleagues (plus the member) in one `$expand` filter: the server returns at most 100 rows of an
+ * expanded collection, and the id list must keep the request under its ~2 KB limit.
+ */
+const MAX_FACTION_MATES = 100;
+const MAX_DEPARTURES = 20;
+
 /** Committee roles, derived from KNS_Position ids, in display order. */
 export const COMMITTEE_ROLES = ["chair", "member", "substitute", "observer", "other"] as const;
 export type CommitteeRole = (typeof COMMITTEE_ROLES)[number];
@@ -103,6 +115,50 @@ function dateRange(field: string, from?: string, to?: string): (string | undefin
 }
 
 type Tally = Record<VoteResult, number>;
+type CastVote = "for" | "against" | "abstain";
+const CAST: readonly VoteResult[] = ["for", "against", "abstain"];
+const isCast = (r: VoteResult | undefined): r is CastVote => r !== undefined && CAST.includes(r);
+const pct = (part: number, whole: number): number | null => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : null);
+
+/** A "faction member" (PositionID 54) record: who sat in which faction from when to when (Israeli dates). */
+interface FactionStint {
+  person_id: number;
+  faction_id: number;
+  faction: string | null;
+  knesset_num: number | null;
+  start: string;
+  finish: string | null;
+}
+const stintFrom = (r: Row): FactionStint | null => {
+  const start = date10(r.StartDate);
+  if (!start || r.FactionID == null) return null;
+  return { person_id: r.PersonID, faction_id: r.FactionID, faction: text(r.FactionName), knesset_num: r.KnessetNum ?? null, start, finish: date10(r.FinishDate) };
+};
+const covers = (s: FactionStint, day: string) => s.start <= day && (s.finish === null || s.finish >= day);
+/** The stint covering a day; on a switch day both cover it, and the newer one wins. */
+const stintOn = (stints: readonly FactionStint[], day: string): FactionStint | undefined =>
+  stints.filter((s) => covers(s, day)).sort((a, b) => b.start.localeCompare(a.start))[0];
+
+/** How a member's faction colleagues voted on one vote, counting each colleague once (some hold several records of the same faction). */
+function factionTally(mates: readonly FactionStint[], stint: FactionStint, day: string, results: ReadonlyMap<number, VoteResult>, personId: number): Record<CastVote, number> {
+  const seen = new Set<number>();
+  const out: Record<CastVote, number> = { for: 0, against: 0, abstain: 0 };
+  for (const m of mates) {
+    if (m.person_id === personId || seen.has(m.person_id) || m.faction_id !== stint.faction_id || !covers(m, day)) continue;
+    seen.add(m.person_id);
+    const r = results.get(m.person_id);
+    if (isCast(r)) out[r]++;
+  }
+  return out;
+}
+
+/** Most common cast vote among `counts`, or null when fewer than `min` voted or the top two tie. */
+export function factionLine(counts: Record<CastVote, number>, min = FACTION_LINE_MIN_VOTERS): CastVote | null {
+  const ranked = (Object.entries(counts) as [CastVote, number][]).sort((a, b) => b[1] - a[1]);
+  const total = ranked.reduce((s, [, n]) => s + n, 0);
+  if (total < min || ranked[0]![1] === ranked[1]![1]) return null;
+  return ranked[0]![0];
+}
 const emptyTally = (): Tally => ({ for: 0, against: 0, abstain: 0, present: 0, voted: 0, absent: 0 });
 
 export class KnessetClient {
@@ -954,6 +1010,172 @@ export class KnessetClient {
       total_matches: page.count ?? results.length,
       returned: results.length,
       results,
+      source: SOURCE,
+    };
+  }
+
+  /**
+   * Voting-behaviour statistics of a member over a date range: votes cast, participation in the
+   * votes that have per-member records, and loyalty to their faction's majority, vote by vote.
+   */
+  async getMemberVoteStats(personId: number, opts: { from_date?: string; to_date?: string; knesset_num?: number; max_votes?: number } = {}) {
+    validateRange(opts.from_date, opts.to_date);
+    const maxVotes = Math.min(Math.max(1, Math.trunc(opts.max_votes ?? DEFAULT_STATS_VOTES)), MAX_STATS_VOTES);
+    const names = await this.personNames([personId]);
+    if (!names.has(personId)) throw new KnessetApiError(`No Knesset person with id ${personId} (find ids with search_members)`);
+
+    // 1. The member's faction stints, and the Israeli date range to analyse.
+    const own = (
+      await this.queryAll("KNS_PersonToPosition", {
+        filter: and(`PersonID eq ${personId}`, `PositionID eq ${POSITION_FACTION_MEMBER}`, opts.knesset_num !== undefined ? `KnessetNum eq ${opts.knesset_num}` : undefined),
+        select: ["PersonID", "FactionID", "FactionName", "KnessetNum", "StartDate", "FinishDate"],
+        orderby: "StartDate",
+      })
+    )
+      .map(stintFrom)
+      .filter((s): s is FactionStint => s !== null);
+    if (opts.knesset_num !== undefined && own.length === 0) throw new KnessetApiError(`Person ${personId} was not a faction member in Knesset ${opts.knesset_num}`);
+    const today = israelToday(this.now());
+    const from =
+      opts.from_date ?? (opts.knesset_num !== undefined ? own[0]!.start : ((await this.currentKnesset()).started ?? today));
+    const lastFinish = own.some((s) => s.finish === null) ? today : own.map((s) => s.finish!).sort().at(-1);
+    const to = opts.to_date ?? (opts.knesset_num !== undefined && lastFinish ? lastFinish : today);
+    if (to < from) throw new KnessetApiError("to_date must not be before from_date");
+    const stints = own.filter((s) => s.start <= to && (s.finish === null || s.finish >= from));
+
+    // 2. Everyone who sat in those factions during those periods.
+    const factionIds = [...new Set(stints.map((s) => s.faction_id))];
+    const mateRows = factionIds.length
+      ? await this.queryAll(
+          "KNS_PersonToPosition",
+          { filter: and(idsFilter("FactionID", factionIds), `PositionID eq ${POSITION_FACTION_MEMBER}`), select: ["PersonID", "FactionID", "FactionName", "KnessetNum", "StartDate", "FinishDate"], orderby: "Id" },
+          2000,
+        )
+      : [];
+    const mates = mateRows.map(stintFrom).filter((s): s is FactionStint => s !== null && s.start <= to && (s.finish === null || s.finish >= from));
+    const mateIds = [...new Set([personId, ...mates.map((s) => s.person_id)])];
+    if (mateIds.length > MAX_FACTION_MATES) throw new KnessetApiError(`The range spans too many factions (${mateIds.length} members); use a narrower date range or knesset_num`);
+
+    // 3. Votes in the range, newest first: the faction's results and, separately, whether the vote has any per-member records.
+    const filter = and(...dateRange("VoteDateTime", from, to));
+    const orderby = "VoteDateTime desc,Id desc";
+    type Analysed = { id: number; date: string; title: string | null; records: number; results: Map<number, VoteResult> };
+    const analysed: Analysed[] = [];
+    let votesInRange: number | null = null;
+    for (let skip = 0; analysed.length < maxVotes; skip += PAGE_SIZE) {
+      const [withResults, withCounts] = await Promise.all([
+        this.query("KNS_PlenumVote", {
+          filter,
+          select: ["Id", "VoteDateTime", "VoteTitle"],
+          orderby,
+          top: PAGE_SIZE,
+          skip,
+          expand: `VoteResults($filter=${idsFilter("MkId", mateIds)};$select=MkId,ResultCode)`,
+        }),
+        this.query("KNS_PlenumVote", { filter, select: ["Id"], orderby, top: PAGE_SIZE, skip, count: skip === 0, expand: "VoteResults($count=true;$top=0)" }),
+      ]);
+      if (skip === 0) votesInRange = withCounts.count ?? null;
+      const recordCounts = new Map(withCounts.rows.map((v) => [v.Id as number, Number(v["VoteResults@odata.count"] ?? 0)]));
+      for (const v of withResults.rows) {
+        const date = date10(v.VoteDateTime);
+        if (!date) continue;
+        const results = new Map<number, VoteResult>();
+        for (const r of (v.VoteResults ?? []) as Row[]) results.set(r.MkId, RESULT_BY_CODE.get(r.ResultCode) ?? "present");
+        analysed.push({ id: v.Id, date, title: text(v.VoteTitle), records: recordCounts.get(v.Id) ?? 0, results });
+      }
+      if (withResults.rows.length < PAGE_SIZE) break;
+    }
+    const votes = analysed.slice(0, maxVotes);
+    const truncated = votesInRange !== null ? votesInRange > votes.length : analysed.length > maxVotes;
+
+    // 4. Per-vote statistics.
+    const counts = { for: 0, against: 0, abstain: 0, present: 0, did_not_vote: 0 };
+    let recordedMembers = 0;
+    let notServing = 0;
+    let noRecords = 0;
+    let withLine = 0;
+    let loyal = 0;
+    let noLine = 0;
+    const departures: { vote_id: number; date: string; title: string | null; voted: CastVote; faction_line: CastVote; faction: string | null; faction_votes: Record<CastVote, number> }[] = [];
+    let departureCount = 0;
+    const perFaction = new Map<string, { faction: string | null; votes_cast: number; with_line: number; loyal: number }>();
+    for (const v of votes) {
+      const stint = stintOn(stints, v.date);
+      if (!stint) {
+        notServing++;
+        continue;
+      }
+      if (v.records === 0) {
+        noRecords++;
+        continue;
+      }
+      recordedMembers += v.records;
+      const mine = v.results.get(personId);
+      if (mine === undefined || mine === "absent") counts.did_not_vote++;
+      else if (isCast(mine)) counts[mine]++;
+      else counts.present++;
+      if (!isCast(mine)) continue;
+      const fkey = `${stint.faction_id}`;
+      const f = perFaction.get(fkey) ?? { faction: stint.faction, votes_cast: 0, with_line: 0, loyal: 0 };
+      f.votes_cast++;
+      perFaction.set(fkey, f);
+      const tally = factionTally(mates, stint, v.date, v.results, personId);
+      const line = factionLine(tally);
+      if (line === null) {
+        noLine++;
+        continue;
+      }
+      withLine++;
+      f.with_line++;
+      if (mine === line) {
+        loyal++;
+        f.loyal++;
+      } else {
+        departureCount++;
+        if (departures.length < MAX_DEPARTURES) departures.push({ vote_id: v.id, date: v.date, title: v.title, voted: mine, faction_line: line, faction: stint.faction, faction_votes: tally });
+      }
+    }
+    const eligible = counts.for + counts.against + counts.abstain + counts.present + counts.did_not_vote;
+    const cast = counts.for + counts.against + counts.abstain;
+    return {
+      person_id: personId,
+      name: names.get(personId) ?? null,
+      from_date: from,
+      to_date: to,
+      factions: stints.map((s) => ({ faction: s.faction, faction_id: s.faction_id, knesset_num: s.knesset_num, start_date: s.start, finish_date: s.finish })),
+      votes_in_range: votesInRange,
+      votes_analysed: votes.length,
+      truncated,
+      analysed_since: truncated ? (votes.at(-1)?.date ?? null) : from,
+      votes_while_not_a_faction_member: notServing,
+      votes_without_member_records: noRecords,
+      participation: {
+        votes_with_member_records: eligible,
+        ...counts,
+        votes_cast: cast,
+        participation_pct: pct(cast, eligible),
+        non_participation_pct: pct(counts.did_not_vote, eligible),
+        /** Context: how many of the 120 members have a record in an average vote of the same set. */
+        average_members_recorded_per_vote: eligible ? Math.round((10 * recordedMembers) / eligible) / 10 : null,
+      },
+      faction_loyalty: {
+        votes_cast: cast,
+        votes_with_faction_line: withLine,
+        with_faction: loyal,
+        against_faction_line: withLine - loyal,
+        no_clear_faction_line: noLine,
+        loyalty_pct: pct(loyal, withLine),
+        by_faction: [...perFaction.values()].map((f) => ({ ...f, loyalty_pct: pct(f.loyal, f.with_line) })),
+      },
+      departures_from_faction_line: departures,
+      departures_total: departureCount,
+      caveats: [
+        "Only electronic and roll-call votes have per-member records; show-of-hands and secret votes (votes_without_member_records) are left out of every rate.",
+        "The API records no 'absent' entries for current votes: did_not_vote counts votes with member records where this member has no record while sitting in a faction. Ministers, the Speaker and members on leave or abroad are often recorded this way, and many plenum votes are held with few members present, so a high non-participation rate is common and is not by itself a sign of neglect.",
+        `The faction line is the most common vote (for / against / abstain) among the member's other faction colleagues on that day who voted, needing at least ${FACTION_LINE_MIN_VOTERS} of them and no tie; it is not the faction's official whip instruction, and coalition-wide agreements, free votes and pairing (קיזוז) are not recorded.`,
+        "Faction membership comes from the Knesset's 'faction member' records; members who switched or split from a faction count with their faction of that day.",
+        ...(truncated ? [`Only the newest ${votes.length} of ${votesInRange ?? "the"} votes in the range were analysed (max_votes); narrow the range or raise max_votes (up to ${MAX_STATS_VOTES}) for full coverage.`] : []),
+      ],
       source: SOURCE,
     };
   }

@@ -1,0 +1,1 @@
+{"@odata.context":"https://knesset.gov.il/OdataV4/ParliamentInfo/$metadata#KNS_PersonToPosition(PersonID,FactionID,FactionName,KnessetNum,StartDate,FinishDate)","value":[{"PersonID":30993,"KnessetNum":26,"StartDate":"2026-11-10T00:00:00+02:00","FinishDate":null,"FactionID":1115,"FactionName":"הרשימה המשותפת"}]}

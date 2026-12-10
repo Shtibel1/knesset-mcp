@@ -10,6 +10,8 @@ export interface ODataQuery {
   top?: number;
   skip?: number;
   count?: boolean;
+  /** Raw `$expand` clause, e.g. `VoteResults($filter=MkId in (1,2);$select=MkId)`. */
+  expand?: string;
 }
 
 /**
@@ -55,5 +57,6 @@ export function buildQueryString(q: ODataQuery): string {
   if (q.top !== undefined) params.set("$top", String(q.top));
   if (q.skip) params.set("$skip", String(q.skip));
   if (q.count) params.set("$count", "true");
+  if (q.expand) params.set("$expand", q.expand);
   return params.toString().replace(/\+/g, "%20").replace(/%2C/g, ",");
 }

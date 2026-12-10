@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KnessetApiError, KnessetClient } from "../src/lib/knesset.js";
+import { KnessetApiError, KnessetClient, factionLine } from "../src/lib/knesset.js";
 import { NOW, fixtureFetch, jsonResponse, noNetwork, type Recorded } from "./helpers.js";
 
 const client = (recorded?: Recorded) => new KnessetClient({ fetch: fixtureFetch(recorded), now: NOW, retryDelayMs: 0 });
@@ -354,6 +354,67 @@ describe("plenum votes", () => {
   it("explains unknown people and bad result filters", async () => {
     await expect(client().getMemberVotes(999999999)).rejects.toThrow(/No Knesset person with id 999999999/);
     await expect(new KnessetClient({ fetch: noNetwork }).getMemberVotes(965, { result: "maybe" as never })).rejects.toThrow(/result must be one of/);
+  });
+});
+
+describe("member vote statistics", () => {
+  it("counts votes cast, participation and faction loyalty over a range", async () => {
+    const s = await client().getMemberVoteStats(965, { from_date: "2026-11-10", to_date: "2026-11-30" });
+    expect(s).toMatchObject({ name: "בנימין נתניהו", from_date: "2026-11-10", to_date: "2026-11-30", votes_in_range: 29, votes_analysed: 29, truncated: false });
+    expect(s.participation).toMatchObject({ votes_with_member_records: 29, for: 5, against: 10, abstain: 0, present: 1, did_not_vote: 13, votes_cast: 15, participation_pct: 51.7 });
+    expect(s.participation.average_members_recorded_per_vote).toBe(91.4);
+    expect(s.faction_loyalty).toMatchObject({ votes_with_faction_line: 15, with_faction: 15, against_faction_line: 0, loyalty_pct: 100 });
+    // Only the 26th Knesset faction voted in the range, although the 25th Knesset stint ended on its first day.
+    expect(s.factions.map((f) => f.faction_id)).toEqual([1096, 1113]);
+    expect(s.faction_loyalty.by_faction).toHaveLength(1);
+    expect(s.caveats.join(" ")).toMatch(/not the faction's official whip/);
+  });
+
+  it("lists the votes where a member broke from the faction line", async () => {
+    const s = await client().getMemberVoteStats(30993, { from_date: "2026-11-10", to_date: "2026-11-30" });
+    expect(s.faction_loyalty).toMatchObject({ votes_cast: 23, with_faction: 22, against_faction_line: 1, loyalty_pct: 95.7 });
+    expect(s.departures_total).toBe(1);
+    expect(s.departures_from_faction_line[0]).toMatchObject({ vote_id: 46742, date: "2026-11-24", voted: "abstain", faction_line: "for", faction_votes: { for: 6, against: 0, abstain: 0 } });
+  });
+
+  it("follows a member across a faction split, using the faction of each vote's day", async () => {
+    const recorded: Recorded = { urls: [] };
+    const s = await client(recorded).getMemberVoteStats(1027, { from_date: "2024-03-01", to_date: "2024-03-31", max_votes: 400 });
+    expect(s).toMatchObject({ votes_in_range: 378, votes_analysed: 378, truncated: false });
+    expect(s.faction_loyalty.by_faction.map((f) => [f.faction, f.votes_cast, f.loyal])).toEqual([
+      ["הימין הממלכתי", 175, 167],
+      ["המחנה הממלכתי", 2, 1],
+    ]);
+    expect(s.departures_from_faction_line.every((d) => d.date === "2024-03-13" && d.voted === "for" && d.faction_line === "against")).toBe(true);
+    const expand = recorded.urls.map((u) => u.searchParams.get("$expand")).filter(Boolean);
+    expect(expand).toContain("VoteResults($count=true;$top=0)");
+    expect(expand.some((e) => /^VoteResults\(\$filter=MkId in \([\d,]+\);\$select=MkId,ResultCode\)$/.test(e!))).toBe(true);
+  });
+
+  it("analyses only the newest max_votes votes and says so", async () => {
+    const s = await client().getMemberVoteStats(532, { from_date: "2025-06-01", to_date: "2025-07-31", max_votes: 50 });
+    expect(s).toMatchObject({ votes_in_range: 203, votes_analysed: 50, truncated: true, analysed_since: "2025-07-16" });
+    expect(s.participation).toMatchObject({ votes_cast: 5, did_not_vote: 45, non_participation_pct: 90 });
+    expect(s.caveats.at(-1)).toMatch(/newest 50 of 203 votes/);
+  });
+
+  it("defaults to the current Knesset up to today, and to a member's term with knesset_num", async () => {
+    const s = await client().getMemberVoteStats(30121);
+    expect(s).toMatchObject({ from_date: "2026-11-10", to_date: "2026-11-29", votes_in_range: 26 });
+    expect(s.faction_loyalty).toMatchObject({ with_faction: 16, no_clear_faction_line: 2 });
+    await expect(client().getMemberVoteStats(965, { knesset_num: 11 })).rejects.toThrow(/not a faction member in Knesset 11/);
+  });
+
+  it("validates people and ranges", async () => {
+    await expect(client().getMemberVoteStats(999999999)).rejects.toThrow(/No Knesset person with id 999999999/);
+    await expect(new KnessetClient({ fetch: noNetwork }).getMemberVoteStats(965, { from_date: "2026-11-30", to_date: "2026-11-01" })).rejects.toThrow(/to_date must not be before/);
+  });
+
+  it("derives the faction line only from a clear plurality", () => {
+    expect(factionLine({ for: 5, against: 1, abstain: 0 })).toBe("for");
+    expect(factionLine({ for: 0, against: 0, abstain: 2 })).toBe("abstain");
+    expect(factionLine({ for: 2, against: 2, abstain: 0 })).toBeNull();
+    expect(factionLine({ for: 1, against: 0, abstain: 0 })).toBeNull();
   });
 });
 

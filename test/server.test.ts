@@ -25,6 +25,7 @@ describe("MCP server", () => {
       "get_committee_sessions",
       "get_knesset_overview",
       "get_member",
+      "get_member_vote_stats",
       "get_member_votes",
       "get_plenum_sessions",
       "get_plenum_vote",
@@ -80,6 +81,17 @@ describe("MCP server", () => {
     const record = await client.callTool({ name: "get_member_votes", arguments: { person_id: 30121, from_date: "2026-11-01", to_date: "2026-11-30", result: "against", limit: 5 } });
     expect((record.structuredContent as { total_matches: number }).total_matches).toBe(3);
     const bad = await client.callTool({ name: "get_member_votes", arguments: { person_id: 965, result: "maybe" } });
+    expect(bad.isError).toBe(true);
+  });
+
+  it("get_member_vote_stats returns loyalty and caveats, and validates max_votes", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "get_member_vote_stats", arguments: { person_id: 30993, from_date: "2026-11-10", to_date: "2026-11-30" } });
+    expect(res.isError).toBeFalsy();
+    const s = res.structuredContent as { faction_loyalty: { loyalty_pct: number }; caveats: string[] };
+    expect(s.faction_loyalty.loyalty_pct).toBe(95.7);
+    expect(s.caveats.length).toBeGreaterThanOrEqual(4);
+    const bad = await client.callTool({ name: "get_member_vote_stats", arguments: { person_id: 965, max_votes: 5000 } });
     expect(bad.isError).toBe(true);
   });
 

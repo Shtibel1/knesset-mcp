@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-10
+
+Member voting statistics and faction loyalty.
+
+- `get_member_vote_stats`: for a member over a date range or a Knesset term (default: the current Knesset), the votes cast for / against / abstain, "present" records, and the votes with per-member records in which they did not vote, as participation and non-participation rates next to the average number of members recorded per vote. Faction loyalty is the share of their votes that matched the majority (for / against / abstain) of their own faction colleagues on that day; votes where fewer than 2 colleagues voted or the faction split evenly count as "no clear faction line". Members who switched faction are measured against the faction of each vote's day, with a per-faction breakdown, and the 20 latest departures from the faction line are listed with how the faction voted. The newest `max_votes` votes (default 300, up to 1000) are analysed, and the output says when the range was cut.
+- The result carries caveats: show-of-hands and secret votes have no per-member records and are left out; the API has no "absent" rows for recent votes; the faction line is the colleagues' majority, not an official whip instruction, and pairing (קיזוז) is not recorded.
+- The OData query builder supports `$expand`; vote statistics read 100 votes with the member's faction colleagues' results per request (expanded collections are cut at 100 rows by the server, which the request respects).
+- 95 tests (9 new), with fixtures recorded from the live API on 2026-12-10.
+
 ## 0.3.0 — 2026-12-03
 
 Committee membership.

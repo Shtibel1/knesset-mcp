@@ -29,7 +29,7 @@ const recordingFetch = async (input, init) => {
   return new Response(body, { status: res.status, headers: { "Content-Type": "application/json" } });
 };
 
-const client = new KnessetClient({ fetch: recordingFetch, cacheTtlMs: 60_000, retries: 4, retryDelayMs: 1000, now: () => new Date(SCENARIOS.now) });
+const client = new KnessetClient({ fetch: recordingFetch, cacheTtlMs: 60_000, retries: 4, retryDelayMs: 1000, timeoutMs: 60_000, now: () => new Date(SCENARIOS.now) });
 let failed = 0;
 for (const s of SCENARIOS.cases.filter((c) => !only || only.test(c.name))) {
   try {

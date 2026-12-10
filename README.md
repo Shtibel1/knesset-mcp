@@ -9,13 +9,13 @@
 [![MCP](https://img.shields.io/badge/Model_Context_Protocol-server-4f46e5)](https://modelcontextprotocol.io)
 ![Data](https://img.shields.io/badge/data-Knesset_open_data-312e81)
 
-**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, how every member voted, committee agendas, laws and parliamentary questions.**
+**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, how every member voted and how loyal they are to their faction, committee agendas, laws and parliamentary questions.**
 
 </div>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#tools">Tools</a> · <a href="#live-example">Live example</a> · <a href="#architecture">Architecture</a> · <a href="#roadmap">Roadmap</a></p>
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, every plenum vote (הצבעה) since 2003 with its tally, per-faction breakdown and each member's vote, who sits on every committee and what the committees are discussing this week, the register of Israeli laws including the Basic Laws, and the parliamentary questions (שאילתות) put to ministers.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, every plenum vote (הצבעה) since 2003 with its tally, per-faction breakdown and each member's vote, each member's voting statistics and loyalty to their faction, who sits on every committee and what the committees are discussing this week, the register of Israeli laws including the Basic Laws, and the parliamentary questions (שאילתות) put to ministers.
 
 It talks directly to the Knesset's free, public OData service (`knesset.gov.il/OdataV4/ParliamentInfo`): no API key, no scraping. The server hides its quirks (100-row pages, undocumented query-length limits, an HTTP 473 for perfectly valid filters), joins the lookup tables (statuses, ministries, positions, committees, people) for you and returns clean, named JSON.
 
@@ -39,6 +39,7 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `search_plenum_votes` | Plenum votes (הצבעות) back to 2003, newest first: by Hebrew words in the title, a date range, or `bill_id` for every vote on one bill (its readings). Date, time (electronic votes), method (electronic / roll-call / show of hands) and what "for" and "against" meant. |
 | `get_plenum_vote` | One vote in full: tally (for / against / abstain / present / absent), outcome by count, a **per-faction breakdown** using each member's faction on the day of the vote, and how every member voted. |
 | `get_member_votes` | A member's plenum voting record, newest first, with totals per result in the same date range; filter by dates or by result (e.g. only the votes they opposed). |
+| `get_member_vote_stats` | A member's **voting statistics** over a date range or Knesset term (default: the current Knesset): votes cast for / against / abstain, participation and non-participation in the votes that have per-member records (with the average turnout for context), and **faction loyalty** — how often they voted with the majority of their own faction colleagues that day, per faction if they switched — plus the latest votes where they broke from the faction line. Comes with caveats on what the data can and cannot tell. |
 | `search_laws` | The register of Israeli laws by Hebrew words in the name; filter to Basic Laws (חוקי יסוד) or laws in force. Publication date, latest amendment and validity. |
 | `search_queries` | Parliamentary questions by subject words, asking member, ministry name (`משרד הבריאות`), status (`נענתה`) and Knesset term. Who asked which ministry, when, and whether and when it was answered. |
 
@@ -96,7 +97,7 @@ Then ask your agent things like:
 ```bash
 npx -y github:Shtibel1/knesset-mcp --http --port 3000
 # → knesset-mcp listening on http://127.0.0.1:3000/mcp
-curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.3.0"}
+curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.4.0"}
 ```
 
 ```json
@@ -153,6 +154,8 @@ Real output from the built server against the live Knesset API, run on **2026-11
 | `get_member_votes { 30121, from_date: "2026-11-01", result: "against" }` *(2026-11-30)* | Oded Forer: 7 for, 3 against, 1 present in November; the 3 votes against were the two Security Service (yeshiva students) bills and the bill on not returning terrorists' bodies |
 | `get_committee { 4290 }` *(2026-12-03)* | Interim Finance Committee: chair Liran Avishar Ben-Horin (Together), 17 members (Likud 4, Together 2, Joint List 2, Yashar! 2 …), 6 substitutes, 1 member who left; 18 sessions so far, next one today 10:00 |
 | `get_committee { 4186, as_of: "2024-01-01" }` *(2026-12-03)* | The 25th Knesset's Finance Committee on 1 Jan 2024: chair Moshe Gafni (UTJ), 19 members, 7 substitutes |
+| `get_member_vote_stats { 30993, from_date: "2026-11-10", to_date: "2026-11-30" }` *(2026-12-10)* | חסן אלנסאסרה (Joint List): 29 votes with member records, 18 for, 4 against, 1 abstain, did not vote in 5 (79.3% participation; 91.4 members recorded in an average vote); **95.7% loyalty** — 22 of 23 with the faction line, one departure: abstained on setting up the special committee to oversee the law on prosecuting the 7 October massacre, while the 6 other Joint List members who voted were for it |
+| `get_member_vote_stats { 1027, from_date: "2024-03-01", to_date: "2024-03-31", max_votes: 400 }` *(2026-12-10)* | Gideon Sa'ar across the split from National Unity (13 Mar 2024): 378 votes, 177 cast; loyalty 97.7% — 2 votes with National Unity, 175 with Sa'ar's new faction הימין הממלכתי, where his 4 departures were all on 13 Mar (he voted for the 2024 supplementary budget and the deficit-reduction bill while his 3 faction colleagues voted against) |
 
 <details>
 <summary>Raw <code>get_bill</code> response (shortened)</summary>
@@ -180,7 +183,7 @@ Real output from the built server against the live Knesset API, run on **2026-11
 flowchart LR
   C["MCP client<br/>(Claude Desktop, Cursor, agents)"] -- stdio --> CLI[cli.ts]
   R["Remote agents"] -- "POST /mcp" --> H["http.ts<br/>stateless Streamable HTTP<br/>origin check · /healthz"]
-  CLI --> S["server.ts<br/>16 tools · 4 resources + 4 templates<br/>zod schemas · isError results"]
+  CLI --> S["server.ts<br/>17 tools · 4 resources + 4 templates<br/>zod schemas · isError results"]
   CLI -- "--http" --> H
   H -- "new server per request<br/>shared KnessetClient" --> S
   S --> K
@@ -207,6 +210,7 @@ flowchart LR
 | Sessions | `KNS_CommitteeSession` / `KNS_PlenumSession` with Israeli day boundaries (`+02:00` / `+03:00`), `KNS_CmtSessionItem` for agendas |
 | Laws and questions | `KNS_IsraelLaw`; `KNS_Query` with `KNS_GovMinistry`, `KNS_Status` and `KNS_Person` joins |
 | Plenum votes | `KNS_PlenumVote` (title, date, method, `ItemID` = the bill or agenda item); `KNS_PlenumVoteResult` (one row per member, `ResultCode` 6–11); `KNS_PersonToPosition` faction records valid on the vote's day for the faction breakdown; `$count` per result for a member's totals |
+| Member vote statistics | The member's faction records and all their factions' members (`KNS_PersonToPosition`); then 100 votes per request from `KNS_PlenumVote` with `$expand=VoteResults($filter=MkId in (<member + colleagues>))`, and a second request with `$expand=VoteResults($count=true;$top=0)` for each vote's number of member records (0 = show of hands / secret, left out). The API stores no "absent" rows for recent votes, so not voting = a vote with records but none for the member |
 
 ### Server quirks handled
 
@@ -214,6 +218,7 @@ flowchart LR
 - A parenthesised `(contains(...))` is answered with **HTTP 473**, so the filter builder only adds parentheses around `or` expressions.
 - Placeholder ids such as `-1` (a bill with no committee) inside an `in (...)` list also give **HTTP 473** and are dropped.
 - Query strings over roughly 2 KB give **HTTP 404**, so `in` lists keep commas unescaped and initiator searches are limited to the person's 150 newest bills.
+- Expanded collections (`$expand`) are cut at **100 rows**, so vote statistics only expand the member's own faction colleagues (at most 100 ids) and take the per-vote totals from `$count`.
 - Roll-call (שמית) votes are stored at midnight with no time of day, so `time` is `null` for them instead of a fake `00:00`.
 - `+` is not accepted for spaces (`%20` is used), and Israeli day boundaries use the correct UTC offset on either side of daylight-saving time.
 
@@ -233,8 +238,8 @@ scripts/
   record-fixtures.mjs  re-records every fixture from the live API and prints each result
 test/
   scenarios.mjs    the live calls whose responses are recorded (shared by the recorder and the tests)
-  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30)
-  *.test.ts        86 vitest tests; fetch replays the fixtures, so CI never hits the network
+  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30, vote statistics: 2026-12-10)
+  *.test.ts        95 vitest tests; fetch replays the fixtures, so CI never hits the network
 ```
 
 ## Development
@@ -254,8 +259,8 @@ This is an unofficial client. All data comes from the [Knesset](https://main.kne
 ## Roadmap
 
 - [ ] Publish to npm so `npx knesset-mcp` works without the GitHub shorthand
-- [ ] Plenum attendance and member voting statistics (agreement with own faction)
 - [ ] Bill history timeline (readings, committee decisions) from the bill-history tables
+- [x] Member voting statistics: participation and loyalty to the member's faction (v0.4.0)
 - [x] Committee members and chairs per committee, on any date (v0.3.0)
 - [x] Plenum votes: search, tally with per-faction breakdown, member voting records (v0.2.0)
 - [x] Members, factions, bills, committees, sessions, laws and questions with Streamable HTTP and Docker (v0.1.0)

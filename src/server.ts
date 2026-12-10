@@ -1,6 +1,6 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { BILL_SUBTYPES, KnessetClient, MEMBER_VOTE_FILTERS, VERSION, type KnessetClientOptions, type MemberVoteFilter } from "./lib/knesset.js";
+import { BILL_SUBTYPES, DEFAULT_STATS_VOTES, KnessetClient, MAX_STATS_VOTES, MEMBER_VOTE_FILTERS, VERSION, type KnessetClientOptions, type MemberVoteFilter } from "./lib/knesset.js";
 
 const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
@@ -274,6 +274,29 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
       },
     },
     safe((a: { person_id: number; from_date?: string; to_date?: string; result?: MemberVoteFilter; limit?: number }) => knesset.getMemberVotes(a.person_id, a)),
+  );
+
+  server.registerTool(
+    "get_member_vote_stats",
+    {
+      title: "Member voting statistics and faction loyalty",
+      description:
+        "Voting-behaviour statistics of a member over a date range or a Knesset term: votes cast for / against / abstain, participation and non-participation in the votes that have per-member records (with the average turnout for context), and faction loyalty: how often they voted with the majority of their own faction colleagues on that day, per faction if they switched, plus the most recent votes where they broke from the faction line. Defaults to the current Knesset term; analyses the newest max_votes votes. Read the caveats in the result before drawing conclusions.",
+      inputSchema: {
+        person_id: personId,
+        from_date: isoDate("First day, inclusive (YYYY-MM-DD, Israel time; default: start of the current Knesset, or of the member's term in knesset_num)").optional(),
+        to_date: isoDate("Last day, inclusive (YYYY-MM-DD, Israel time; default: today, or the end of the member's term in knesset_num)").optional(),
+        knesset_num: knessetNum.optional().describe("Limit to the member's factions in this Knesset term and default the range to their time in it"),
+        max_votes: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_STATS_VOTES)
+          .optional()
+          .describe(`Newest plenum votes in the range to analyse, 1-${MAX_STATS_VOTES} (default ${DEFAULT_STATS_VOTES}); larger values are slower`),
+      },
+    },
+    safe((a: { person_id: number; from_date?: string; to_date?: string; knesset_num?: number; max_votes?: number }) => knesset.getMemberVoteStats(a.person_id, a)),
   );
 
   server.registerResource(

@@ -482,5 +482,121 @@
   "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+in+%28526%2C30705%2C30831%2C30776%2C30682%2C30118%2C30601%2C30758%2C560%2C30832%2C30842%2C30852%2C30867%2C30685%2C12938%2C30067%2C30702%2C30672%2C30706%2C30876%2C30872%2C30854%2C30701%2C30694%2C30121%2C30106%29+and+PositionID+eq+54+and+StartDate+lt+2024-01-02T00%3A00%3A00%2B02%3A00+and+%28FinishDate+ge+2024-01-01T00%3A00%3A00%2B02%3A00+or+FinishDate+eq+null%29+and+KnessetNum+eq+25&%24orderby=Id&%24select=PersonID%2CFactionName%2CStartDate&%24top=100": {
     "file": "KNS_PersonToPosition-815b618f1d.json",
     "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+965+and+PositionID+eq+54&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-293ee505ef.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=FactionID+in+%281096%2C1113%29+and+PositionID+eq+54&%24orderby=Id&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-13008d4da4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2026-11-10T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24top=100": {
+    "file": "KNS_PlenumVote-42a0c43276.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%28965%2C532%2C30300%2C23558%2C30700%2C1025%2C4395%2C30701%2C468%2C12951%2C30704%2C30708%2C30835%2C30860%2C30831%2C30861%2C30772%2C30842%2C30853%2C30832%2C30710%2C30702%2C30711%2C30875%2C30876%2C30706%2C30877%2C30879%2C30809%2C30880%2C30893%2C30922%2C23564%2C30058%2C30083%2C556%2C30057%2C12959%2C30786%2C30935%2C30938%2C30939%2C30941%2C30833%2C860%2C1027%2C30936%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2026-11-10T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24top=100": {
+    "file": "KNS_PlenumVote-00dcc088a2.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%2830993%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-dee8feb926.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+30993+and+PositionID+eq+54&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-9f7786f0bb.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=FactionID+in+%281115%29+and+PositionID+eq+54&%24orderby=Id&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-6d0984ceb3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%2830993%2C30069%2C30949%2C560%2C30719%2C30951%2C30950%2C30558%2C30991%2C30992%2C30994%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2026-11-10T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-12-01T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24top=100": {
+    "file": "KNS_PlenumVote-00b929cc19.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+30121+and+PositionID+eq+54&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-de4433cccb.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=FactionID+in+%281104%2C1119%29+and+PositionID+eq+54&%24orderby=Id&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-6375d2bebe.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2026-11-10T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-11-30T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24top=100": {
+    "file": "KNS_PlenumVote-d7d5c9e2b9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%2830121%2C427%2C23560%2C30722%2C12938%2C30863%2C30974%2C30975%2C30997%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2026-11-10T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2026-11-30T00%3A00%3A00%2B02%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24top=100": {
+    "file": "KNS_PlenumVote-0ababca0a0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%281027%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-256dcd519e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+1027+and+PositionID+eq+54&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-6817360946.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=FactionID+in+%281098%2C1108%29+and+PositionID+eq+54&%24orderby=Id&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-f3c739e761.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%281027%2C30662%2C30657%2C4397%2C30836%2C23635%2C30082%2C30683%2C30682%2C30685%2C30118%2C30694%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24top=100": {
+    "file": "KNS_PlenumVote-ab3fa88f5d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24top=100": {
+    "file": "KNS_PlenumVote-37fe177e38.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%281027%2C30662%2C30657%2C4397%2C30836%2C23635%2C30082%2C30683%2C30682%2C30685%2C30118%2C30694%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24skip=100&%24top=100": {
+    "file": "KNS_PlenumVote-9e028c1cca.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24skip=100&%24top=100": {
+    "file": "KNS_PlenumVote-16d58a0cea.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Person?%24filter=Id+in+%28532%29&%24select=Id%2CFirstName%2CLastName&%24top=100": {
+    "file": "KNS_Person-379c428d25.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+532+and+PositionID+eq+54&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-aa9e72c4cc.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=FactionID+in+%281096%29+and+PositionID+eq+54&%24orderby=Id&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-024818d61f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%28532%2C30300%2C23558%2C30700%2C1025%2C4395%2C30701%2C468%2C12951%2C965%2C30704%2C30708%2C30835%2C30860%2C30831%2C30861%2C30772%2C30842%2C30853%2C30832%2C30839%2C30710%2C30702%2C30711%2C30875%2C30876%2C30706%2C30877%2C30879%2C30809%2C30880%2C30893%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2025-06-01T00%3A00%3A00%2B03%3A00+and+VoteDateTime+lt+2025-08-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24top=100": {
+    "file": "KNS_PlenumVote-1e0716360c.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24count=true&%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2025-06-01T00%3A00%3A00%2B03%3A00+and+VoteDateTime+lt+2025-08-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24top=100": {
+    "file": "KNS_PlenumVote-21dcf1cebe.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PersonToPosition?%24filter=PersonID+eq+965+and+PositionID+eq+54+and+KnessetNum+eq+11&%24orderby=StartDate&%24select=PersonID%2CFactionID%2CFactionName%2CKnessetNum%2CStartDate%2CFinishDate&%24top=100": {
+    "file": "KNS_PersonToPosition-d68e0fddd4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%281027%2C30662%2C30657%2C4397%2C30836%2C23635%2C30082%2C30683%2C30682%2C30685%2C30118%2C30694%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24skip=200&%24top=100": {
+    "file": "KNS_PlenumVote-f55d2d2792.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24skip=200&%24top=100": {
+    "file": "KNS_PlenumVote-cb44acbed9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24filter%3DMkId+in+%281027%2C30662%2C30657%2C4397%2C30836%2C23635%2C30082%2C30683%2C30682%2C30685%2C30118%2C30694%29%3B%24select%3DMkId%2CResultCode%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id%2CVoteDateTime%2CVoteTitle&%24skip=300&%24top=100": {
+    "file": "KNS_PlenumVote-4a0b870a51.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24skip=300&%24top=100": {
+    "file": "KNS_PlenumVote-4780556b5c.json",
+    "status": 200
   }
 }
