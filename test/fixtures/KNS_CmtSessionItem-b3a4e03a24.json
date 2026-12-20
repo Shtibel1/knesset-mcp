@@ -1,0 +1,1 @@
+{"@odata.context":"https://knesset.gov.il/OdataV4/ParliamentInfo/$metadata#KNS_CmtSessionItem(Id,CommitteeSessionID,StatusID,Ordinal)","value":[{"Id":926878,"CommitteeSessionID":2244757,"Ordinal":1,"StatusID":113},{"Id":926961,"CommitteeSessionID":2244939,"Ordinal":1,"StatusID":113}]}

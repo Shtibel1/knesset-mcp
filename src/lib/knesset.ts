@@ -161,6 +161,74 @@ export function factionLine(counts: Record<CastVote, number>, min = FACTION_LINE
 }
 const emptyTally = (): Tally => ({ for: 0, against: 0, abstain: 0, present: 0, voted: 0, absent: 0 });
 
+
+export interface RelatedBillRef {
+  bill_id: number;
+  name: string | null;
+  knesset_num: number | null;
+  status: string | null;
+}
+
+export type BillHistoryEvent =
+  | {
+      kind: "committee_session";
+      date: string | null;
+      time: string | null;
+      session_id: number;
+      committee_id: number | null;
+      committee: string | null;
+      status_id: number | null;
+      status: string | null;
+      session_type: string | null;
+      location: string | null;
+      url: string | null;
+    }
+  | {
+      kind: "plenum_session";
+      date: string | null;
+      time: string | null;
+      session_id: number;
+      session_number: number | null;
+      session_name: string | null;
+      status_id: number | null;
+      status: string | null;
+      is_discussion: boolean;
+    }
+  | {
+      kind: "plenum_vote";
+      date: string | null;
+      time: string | null;
+      vote_id: number;
+      session_id: number | null;
+      method: string | null;
+      title: string | null;
+      for_meaning: string | null;
+      against_meaning: string | null;
+    }
+  | {
+      kind: "published";
+      date: string;
+      time: null;
+      publication_series: string | null;
+      magazine_number: number | null;
+      page_number: number | null;
+    };
+
+const HISTORY_KIND_ORDER: Record<BillHistoryEvent["kind"], number> = {
+  committee_session: 0,
+  plenum_session: 1,
+  plenum_vote: 2,
+  published: 3,
+};
+
+const timeOf = (v: unknown): string | null => (typeof v === "string" && v.length >= 16 ? v.slice(11, 16) : null);
+
+function daysBetween(from: string, to: string): number {
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
+  return Math.round((b - a) / 86_400_000);
+}
+
 export class KnessetClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
@@ -586,6 +654,203 @@ export class KnessetClient {
         format: text(d.ApplicationDesc),
         url: typeof d.FilePath === "string" ? d.FilePath.replace(/\\/g, "/") : null,
       })),
+      source: SOURCE,
+    };
+  }
+
+
+  /**
+   * Full legislative history of a bill: chronological timeline of committee sessions, plenum appearances
+   * and readings, plenum votes, and Reshumot publication, plus historical name changes, split/merged
+   * related bills, and former initiators who withdrew or stepped down.
+   */
+  async getBillHistory(billId: number) {
+    const page = await this.query("KNS_Bill", { filter: `Id eq ${billId}`, top: 1 });
+    const b = page.rows[0];
+    if (!b) throw new KnessetApiError(`No bill with id ${billId} (find ids with search_bills)`);
+
+    const [statuses, cmtItems, plmItems, votes, nameRows, splitRows, unionRows, formerInitRows] = await Promise.all([
+      this.statusNames(),
+      this.queryAll("KNS_CmtSessionItem", { filter: `ItemID eq ${billId} and ItemTypeID eq 2`, select: ["Id", "CommitteeSessionID", "StatusID", "Ordinal"], orderby: "Id" }, 500),
+      this.queryAll("KNS_PlmSessionItem", { filter: `ItemID eq ${billId} and ItemTypeID eq 2`, select: ["Id", "PlenumSessionID", "StatusID", "Ordinal", "IsDiscussion"], orderby: "Id" }, 500),
+      this.queryAll("KNS_PlenumVote", { filter: `ItemID eq ${billId}`, select: ["Id", "VoteDateTime", "SessionID", "VoteMethodDesc", "VoteTitle", "ForOptionDesc", "AgainstOptionDesc"], orderby: "VoteDateTime" }, 200),
+      this.queryAll("KNS_BillName", { filter: `BillID eq ${billId}`, select: ["Id", "Name", "NameHistoryTypeDesc", "LastUpdatedDate"], orderby: "Id" }, 100),
+      this.queryAll("KNS_BillSplit", { filter: `MainBillID eq ${billId} or SplitBillID eq ${billId}`, select: ["Id", "MainBillID", "SplitBillID"], orderby: "Id" }, 100),
+      this.queryAll("KNS_BillUnion", { filter: `MainBillID eq ${billId} or UnionBillID eq ${billId}`, select: ["Id", "MainBillID", "UnionBillID"], orderby: "Id" }, 100),
+      this.queryAll("KNS_BillHistoryInitiator", { filter: `BillID eq ${billId}`, select: ["Id", "PersonID", "IsInitiator", "StartDate", "EndDate", "ReasonDesc"], orderby: "Id" }, 100),
+    ]);
+
+    const cmtSessionIds = [...new Set(cmtItems.map((r) => r.CommitteeSessionID).filter((id): id is number => typeof id === "number" && id > 0))];
+    const plmSessionIds = [...new Set(plmItems.map((r) => r.PlenumSessionID).filter((id): id is number => typeof id === "number" && id > 0))];
+    const relatedIds = [
+      ...new Set(
+        [
+          ...splitRows.flatMap((r) => [r.MainBillID, r.SplitBillID]),
+          ...unionRows.flatMap((r) => [r.MainBillID, r.UnionBillID]),
+        ].filter((id): id is number => typeof id === "number" && id > 0 && id !== billId),
+      ),
+    ];
+    const formerPersonIds = formerInitRows.map((r) => r.PersonID).filter((id): id is number => typeof id === "number" && id > 0);
+
+    const fetchBatched = async (entity: string, ids: number[], select: string[]): Promise<Map<number, Row>> => {
+      const out = new Map<number, Row>();
+      for (let i = 0; i < ids.length; i += 100) {
+        const rows = await this.queryAll(entity, { filter: idsFilter("Id", ids.slice(i, i + 100)), select });
+        for (const r of rows) out.set(r.Id as number, r);
+      }
+      return out;
+    };
+
+    const [cmtSessions, plmSessions, relatedBillRows, formerNames] = await Promise.all([
+      fetchBatched("KNS_CommitteeSession", cmtSessionIds, ["Id", "CommitteeID", "StartDate", "TypeDesc", "Location", "SessionUrl"]),
+      fetchBatched("KNS_PlenumSession", plmSessionIds, ["Id", "Name", "Number", "StartDate"]),
+      fetchBatched("KNS_Bill", relatedIds, ["Id", "Name", "KnessetNum", "StatusID"]),
+      formerPersonIds.length ? this.personNames(formerPersonIds) : Promise.resolve(new Map<number, string>()),
+    ]);
+
+    const committeeIds = [
+      ...(typeof b.CommitteeID === "number" && b.CommitteeID > 0 ? [b.CommitteeID] : []),
+      ...[...cmtSessions.values()].map((s) => s.CommitteeID).filter((id): id is number => typeof id === "number" && id > 0),
+    ];
+    const committees = committeeIds.length ? await this.committeeNames(committeeIds) : new Map<number, string>();
+
+    const timeline: BillHistoryEvent[] = [];
+
+    for (const item of cmtItems) {
+      const sess = cmtSessions.get(item.CommitteeSessionID);
+      const committeeId = (sess?.CommitteeID as number | null) ?? null;
+      const statusId = (item.StatusID as number | null) ?? null;
+      timeline.push({
+        kind: "committee_session",
+        date: date10(sess?.StartDate),
+        time: timeOf(sess?.StartDate),
+        session_id: item.CommitteeSessionID as number,
+        committee_id: committeeId,
+        committee: committeeId !== null ? (committees.get(committeeId) ?? null) : null,
+        status_id: statusId,
+        status: statusId !== null ? (statuses.get(statusId) ?? null) : null,
+        session_type: text(sess?.TypeDesc),
+        location: text(sess?.Location),
+        url: text(sess?.SessionUrl),
+      });
+    }
+
+    for (const item of plmItems) {
+      const sess = plmSessions.get(item.PlenumSessionID);
+      const statusId = (item.StatusID as number | null) ?? null;
+      timeline.push({
+        kind: "plenum_session",
+        date: date10(sess?.StartDate),
+        time: timeOf(sess?.StartDate),
+        session_id: item.PlenumSessionID as number,
+        session_number: (sess?.Number as number | null) ?? null,
+        session_name: text(sess?.Name),
+        status_id: statusId,
+        status: statusId !== null ? (statuses.get(statusId) ?? null) : null,
+        is_discussion: Boolean(item.IsDiscussion),
+      });
+    }
+
+    for (const v of votes) {
+      timeline.push({
+        kind: "plenum_vote",
+        date: date10(v.VoteDateTime),
+        time: voteTime(v.VoteDateTime),
+        vote_id: v.Id as number,
+        session_id: (v.SessionID as number | null) ?? null,
+        method: text(v.VoteMethodDesc),
+        title: text(v.VoteTitle),
+        for_meaning: text(v.ForOptionDesc),
+        against_meaning: text(v.AgainstOptionDesc),
+      });
+    }
+
+    const pubDate = date10(b.PublicationDate);
+    if (pubDate) {
+      timeline.push({
+        kind: "published",
+        date: pubDate,
+        time: null,
+        publication_series: text(b.PublicationSeriesDesc),
+        magazine_number: (b.MagazineNumber as number | null) ?? null,
+        page_number: (b.PageNumber as number | null) ?? null,
+      });
+    }
+
+    const sortTime = (e: BillHistoryEvent): string =>
+      e.time ?? (e.kind === "plenum_vote" || e.kind === "published" ? "99:99" : "00:00");
+    timeline.sort(
+      (a, bEvent) =>
+        (a.date ?? "9999-99-99").localeCompare(bEvent.date ?? "9999-99-99") ||
+        sortTime(a).localeCompare(sortTime(bEvent)) ||
+        HISTORY_KIND_ORDER[a.kind] - HISTORY_KIND_ORDER[bEvent.kind],
+    );
+
+    const nameHistory: { stage: string | null; name: string; updated_at: string | null }[] = [];
+    for (const r of nameRows) {
+      const name = text(r.Name);
+      if (!name) continue;
+      const stage = text(r.NameHistoryTypeDesc);
+      const prev = nameHistory[nameHistory.length - 1];
+      if (prev && prev.stage === stage && prev.name === name) continue;
+      nameHistory.push({ stage, name, updated_at: date10(r.LastUpdatedDate) });
+    }
+
+    const toRef = (id: number): RelatedBillRef => {
+      const row = relatedBillRows.get(id);
+      const stId = (row?.StatusID as number | null) ?? null;
+      return {
+        bill_id: id,
+        name: text(row?.Name),
+        knesset_num: (row?.KnessetNum as number | null) ?? null,
+        status: stId !== null ? (statuses.get(stId) ?? null) : null,
+      };
+    };
+    const uniqIds = (ids: number[]) => [...new Set(ids.filter((id) => id > 0 && id !== billId))];
+    const relatedBills = {
+      split_from: uniqIds(splitRows.filter((r) => r.SplitBillID === billId).map((r) => r.MainBillID as number)).map(toRef),
+      split_into: uniqIds(splitRows.filter((r) => r.MainBillID === billId).map((r) => r.SplitBillID as number)).map(toRef),
+      merged_into: uniqIds(unionRows.filter((r) => r.UnionBillID === billId).map((r) => r.MainBillID as number)).map(toRef),
+      merged_bills: uniqIds(unionRows.filter((r) => r.MainBillID === billId).map((r) => r.UnionBillID as number)).map(toRef),
+    };
+
+    const formerInitiators = formerInitRows.map((r) => ({
+      person_id: r.PersonID as number,
+      name: formerNames.get(r.PersonID) ?? null,
+      is_initiator: Boolean(r.IsInitiator),
+      start_date: date10(r.StartDate),
+      end_date: date10(r.EndDate),
+      reason: text(r.ReasonDesc),
+    }));
+
+    const datedEvents = timeline.map((e) => e.date).filter((d): d is string => d !== null);
+    const firstDate = datedEvents[0] ?? null;
+    const lastDate = datedEvents[datedEvents.length - 1] ?? null;
+
+    return {
+      bill_id: b.Id as number,
+      name: b.Name as string,
+      knesset_num: b.KnessetNum as number,
+      kind: text(b.SubTypeDesc),
+      status_id: (b.StatusID as number | null) ?? null,
+      status: b.StatusID != null ? (statuses.get(b.StatusID) ?? null) : null,
+      passed: b.StatusID === STATUS_PASSED,
+      committee_id: typeof b.CommitteeID === "number" && b.CommitteeID > 0 ? b.CommitteeID : null,
+      committee: typeof b.CommitteeID === "number" && b.CommitteeID > 0 ? (committees.get(b.CommitteeID) ?? null) : null,
+      publication_date: pubDate,
+      summary: {
+        committee_sessions: cmtItems.length,
+        plenum_appearances: plmItems.length,
+        plenum_discussions: plmItems.filter((r) => Boolean(r.IsDiscussion)).length,
+        plenum_votes: votes.length,
+        first_activity_date: firstDate,
+        last_activity_date: lastDate,
+        days_in_process: firstDate && lastDate ? daysBetween(firstDate, lastDate) : null,
+      },
+      timeline,
+      name_history: nameHistory,
+      related_bills: relatedBills,
+      former_initiators: formerInitiators,
       source: SOURCE,
     };
   }

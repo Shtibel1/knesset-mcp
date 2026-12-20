@@ -598,5 +598,145 @@
   "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24expand=VoteResults%28%24count%3Dtrue%3B%24top%3D0%29&%24filter=VoteDateTime+ge+2024-03-01T00%3A00%3A00%2B02%3A00+and+VoteDateTime+lt+2024-04-01T00%3A00%3A00%2B03%3A00&%24orderby=VoteDateTime+desc%2CId+desc&%24select=Id&%24skip=300&%24top=100": {
     "file": "KNS_PlenumVote-4780556b5c.json",
     "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+2240465&%24top=1": {
+    "file": "KNS_Bill-ebbbf75935.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillSplit?%24filter=MainBillID+eq+2240465+or+SplitBillID+eq+2240465&%24orderby=Id&%24select=Id%2CMainBillID%2CSplitBillID&%24top=100": {
+    "file": "KNS_BillSplit-3d9de17c13.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillUnion?%24filter=MainBillID+eq+2240465+or+UnionBillID+eq+2240465&%24orderby=Id&%24select=Id%2CMainBillID%2CUnionBillID&%24top=100": {
+    "file": "KNS_BillUnion-a2cd78a983.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2240465&%24orderby=VoteDateTime&%24select=Id%2CVoteDateTime%2CSessionID%2CVoteMethodDesc%2CVoteTitle%2CForOptionDesc%2CAgainstOptionDesc&%24top=100": {
+    "file": "KNS_PlenumVote-fbec223dbc.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillHistoryInitiator?%24filter=BillID+eq+2240465&%24orderby=Id&%24select=Id%2CPersonID%2CIsInitiator%2CStartDate%2CEndDate%2CReasonDesc&%24top=100": {
+    "file": "KNS_BillHistoryInitiator-1d03ebea0e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillName?%24filter=BillID+eq+2240465&%24orderby=Id&%24select=Id%2CName%2CNameHistoryTypeDesc%2CLastUpdatedDate&%24top=100": {
+    "file": "KNS_BillName-bca4432125.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2240465+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CCommitteeSessionID%2CStatusID%2COrdinal&%24top=100": {
+    "file": "KNS_CmtSessionItem-b3a4e03a24.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2240465+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CStatusID%2COrdinal%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-de42f898ed.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24filter=Id+in+%282244616%2C2245272%29&%24select=Id%2CName%2CNumber%2CStartDate&%24top=100": {
+    "file": "KNS_PlenumSession-bfacb041ea.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%281046680%29&%24select=Id%2CName%2CKnessetNum%2CStatusID&%24top=100": {
+    "file": "KNS_Bill-65e933be75.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24filter=Id+in+%282244757%2C2244939%29&%24select=Id%2CCommitteeID%2CStartDate%2CTypeDesc%2CLocation%2CSessionUrl&%24top=100": {
+    "file": "KNS_CommitteeSession-fa9e9d9d41.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284198%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-78bd05825e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillHistoryInitiator?%24filter=BillID+eq+2247079&%24orderby=Id&%24select=Id%2CPersonID%2CIsInitiator%2CStartDate%2CEndDate%2CReasonDesc&%24top=100": {
+    "file": "KNS_BillHistoryInitiator-8684285aa0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillUnion?%24filter=MainBillID+eq+2247079+or+UnionBillID+eq+2247079&%24orderby=Id&%24select=Id%2CMainBillID%2CUnionBillID&%24top=100": {
+    "file": "KNS_BillUnion-97f2af3633.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2247079+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CCommitteeSessionID%2CStatusID%2COrdinal&%24top=100": {
+    "file": "KNS_CmtSessionItem-f928ab6bad.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillSplit?%24filter=MainBillID+eq+2247079+or+SplitBillID+eq+2247079&%24orderby=Id&%24select=Id%2CMainBillID%2CSplitBillID&%24top=100": {
+    "file": "KNS_BillSplit-59c0fb10d2.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillName?%24filter=BillID+eq+2247079&%24orderby=Id&%24select=Id%2CName%2CNameHistoryTypeDesc%2CLastUpdatedDate&%24top=100": {
+    "file": "KNS_BillName-4fd08f952b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2247079&%24orderby=VoteDateTime&%24select=Id%2CVoteDateTime%2CSessionID%2CVoteMethodDesc%2CVoteTitle%2CForOptionDesc%2CAgainstOptionDesc&%24top=100": {
+    "file": "KNS_PlenumVote-32812dfe17.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2247079+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CStatusID%2COrdinal%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-8a9858f41a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24filter=Id+in+%282247250%2C2247252%29&%24select=Id%2CName%2CNumber%2CStartDate&%24top=100": {
+    "file": "KNS_PlenumSession-18a292a061.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24filter=Id+in+%282247522%2C2247765%29&%24select=Id%2CCommitteeID%2CStartDate%2CTypeDesc%2CLocation%2CSessionUrl&%24top=100": {
+    "file": "KNS_CommitteeSession-d2e6b5c167.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284288%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-63fa656b8e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+2228513&%24top=1": {
+    "file": "KNS_Bill-1fad04baf9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillUnion?%24filter=MainBillID+eq+2228513+or+UnionBillID+eq+2228513&%24orderby=Id&%24select=Id%2CMainBillID%2CUnionBillID&%24top=100": {
+    "file": "KNS_BillUnion-af26973f42.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillSplit?%24filter=MainBillID+eq+2228513+or+SplitBillID+eq+2228513&%24orderby=Id&%24select=Id%2CMainBillID%2CSplitBillID&%24top=100": {
+    "file": "KNS_BillSplit-313974ce84.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillHistoryInitiator?%24filter=BillID+eq+2228513&%24orderby=Id&%24select=Id%2CPersonID%2CIsInitiator%2CStartDate%2CEndDate%2CReasonDesc&%24top=100": {
+    "file": "KNS_BillHistoryInitiator-6e7d8f33ff.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2228513+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CCommitteeSessionID%2CStatusID%2COrdinal&%24top=100": {
+    "file": "KNS_CmtSessionItem-93af40157a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_BillName?%24filter=BillID+eq+2228513&%24orderby=Id&%24select=Id%2CName%2CNameHistoryTypeDesc%2CLastUpdatedDate&%24top=100": {
+    "file": "KNS_BillName-2c3161e20b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2228513&%24orderby=VoteDateTime&%24select=Id%2CVoteDateTime%2CSessionID%2CVoteMethodDesc%2CVoteTitle%2CForOptionDesc%2CAgainstOptionDesc&%24top=100": {
+    "file": "KNS_PlenumVote-1c5e9bc46b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2228513+and+ItemTypeID+eq+2&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CStatusID%2COrdinal%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-4dadef1342.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24filter=Id+in+%282228804%2C2239585%2C2244869%2C2235628%2C2236678%2C2240559%29&%24select=Id%2CName%2CNumber%2CStartDate&%24top=100": {
+    "file": "KNS_PlenumSession-459e46c415.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%282233344%2C2240556%2C2240954%29&%24select=Id%2CName%2CKnessetNum%2CStatusID&%24top=100": {
+    "file": "KNS_Bill-1810d6d1e3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24filter=Id+in+%282239380%2C2244575%2C2244776%2C2244802%2C2245086%29&%24select=Id%2CCommitteeID%2CStartDate%2CTypeDesc%2CLocation%2CSessionUrl&%24top=100": {
+    "file": "KNS_CommitteeSession-a9b5533050.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284196%2C4194%29&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-c099f19810.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+999999999&%24top=1": {
+    "file": "KNS_Bill-4bccf68917.json",
+    "status": 200
   }
 }

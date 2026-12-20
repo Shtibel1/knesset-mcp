@@ -1,0 +1,1 @@
+{"@odata.context":"https://knesset.gov.il/OdataV4/ParliamentInfo/$metadata#KNS_PlenumSession(Id,Name,Number,StartDate)","value":[{"Id":2247250,"Number":6,"Name":"ישיבת מליאה בתאריך 23/11/2026 בשעה 16:00","StartDate":"2026-11-23T16:00:00+02:00"},{"Id":2247252,"Number":8,"Name":"ישיבת מליאה בתאריך 25/11/2026 בשעה 11:00","StartDate":"2026-11-25T11:00:00+02:00"}]}

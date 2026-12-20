@@ -67,5 +67,10 @@ export const SCENARIOS = {
     { name: "vote stats 532 truncated", run: (c) => c.getMemberVoteStats(532, { from_date: "2025-06-01", to_date: "2025-07-31", max_votes: 50 }) },
     { name: "vote stats 965 knesset 11", run: (c) => c.getMemberVoteStats(965, { knesset_num: 11 }), expectError: true },
     { name: "vote stats unknown", run: (c) => c.getMemberVoteStats(999999999), expectError: true },
+    // v0.5.0 bill legislative history (recorded 2026-12-20; `now` stays 2026-11-29)
+    { name: "bill history 2240465 (passed + split + names)", run: (c) => c.getBillHistory(2240465) },
+    { name: "bill history 2247079 (active knesset 26)", run: (c) => c.getBillHistory(2247079) },
+    { name: "bill history 2228513 (merged bills)", run: (c) => c.getBillHistory(2228513) },
+    { name: "bill history unknown", run: (c) => c.getBillHistory(999999999), expectError: true },
   ],
 };

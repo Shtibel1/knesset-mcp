@@ -21,6 +21,7 @@ describe("MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "get_bill",
+      "get_bill_history",
       "get_committee",
       "get_committee_sessions",
       "get_knesset_overview",
@@ -63,6 +64,16 @@ describe("MCP server", () => {
     expect((ok.structuredContent as { results: unknown[] }).results.length).toBeGreaterThan(0);
     const bad = await client.callTool({ name: "search_bills", arguments: { kind: "royal" } });
     expect(bad.isError).toBe(true);
+  });
+
+  it("get_bill_history returns chronological timeline and related bills", async () => {
+    const client = await connect();
+    const res = await client.callTool({ name: "get_bill_history", arguments: { bill_id: 2240465 } });
+    expect(res.isError).toBeFalsy();
+    const h = res.structuredContent as { summary: { days_in_process: number; plenum_votes: number }; related_bills: { split_from: { bill_id: number }[] } };
+    expect(h.summary.days_in_process).toBe(24);
+    expect(h.summary.plenum_votes).toBe(2);
+    expect(h.related_bills.split_from[0]!.bill_id).toBe(1046680);
   });
 
   it("get_bill returns initiators", async () => {
@@ -136,7 +147,7 @@ describe("MCP server", () => {
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual(["knesset://bill-statuses", "knesset://committees", "knesset://factions", "knesset://overview"]);
     const { resourceTemplates } = await client.listResourceTemplates();
-    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://committee/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
+    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://bill/{id}/history", "knesset://committee/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
 
     const factions = await client.readResource({ uri: "knesset://factions" });
     expect(JSON.parse((factions.contents[0] as { text: string }).text)).toMatchObject({ knesset_num: 26, total_members: 120 });
@@ -145,6 +156,8 @@ describe("MCP server", () => {
     expect(JSON.parse((member.contents[0] as { text: string }).text).name).toBe("בנימין נתניהו");
 
     const bill = await client.readResource({ uri: "knesset://bill/2247079" });
+    const billHistory = await client.readResource({ uri: "knesset://bill/2240465/history" });
+    expect(JSON.parse((billHistory.contents[0] as { text: string }).text)).toMatchObject({ bill_id: 2240465, passed: true });
     expect(JSON.parse((bill.contents[0] as { text: string }).text).bill_id).toBe(2247079);
 
     const vote = await client.readResource({ uri: "knesset://vote/46750" });

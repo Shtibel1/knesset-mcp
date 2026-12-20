@@ -125,6 +125,17 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
   );
 
   server.registerTool(
+    "get_bill_history",
+    {
+      title: "Bill legislative history",
+      description:
+        "Chronological legislative timeline of one bill: every committee session (with committee name and stage status), plenum appearance and reading (flagging whether it was discussed), plenum vote, and Reshumot publication, plus historical name changes across readings, split/merged related bills, and former initiators who withdrew.",
+      inputSchema: { bill_id: z.number().int().min(1).describe("Bill id (find it with search_bills)") },
+    },
+    safe(({ bill_id }: { bill_id: number }) => knesset.getBillHistory(bill_id)),
+  );
+
+  server.registerTool(
     "list_bill_statuses",
     {
       title: "Bill statuses",
@@ -339,6 +350,13 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
     new ResourceTemplate("knesset://bill/{id}", { list: undefined }),
     { title: "Bill details", description: "Full record of a bill by id (same as get_bill).", mimeType: "application/json" },
     async (uri, { id }) => resource(uri, await knesset.getBill(idParam(id, "bill id"))),
+  );
+
+  server.registerResource(
+    "bill-history",
+    new ResourceTemplate("knesset://bill/{id}/history", { list: undefined }),
+    { title: "Bill legislative history", description: "Chronological timeline, name changes and split/merged bills of a bill by id (same as get_bill_history).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getBillHistory(idParam(id, "bill id"))),
   );
 
   server.registerResource(

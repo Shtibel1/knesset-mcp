@@ -491,3 +491,88 @@ describe("HTTP behaviour", () => {
     expect(ua).toMatch(/^knesset-mcp\/\d+\.\d+\.\d+ /);
   });
 });
+
+
+describe("getBillHistory (v0.5.0)", () => {
+  it("builds a chronological timeline with split origin, name changes and Reshumot publication", async () => {
+    const h = await client().getBillHistory(2240465);
+    expect(h.bill_id).toBe(2240465);
+    expect(h.knesset_num).toBe(25);
+    expect(h.passed).toBe(true);
+    expect(h.committee).toBe("ועדת הפנים והגנת הסביבה");
+    expect(h.publication_date).toBe("2026-07-29");
+    expect(h.summary).toEqual({
+      committee_sessions: 2,
+      plenum_appearances: 3,
+      plenum_discussions: 2,
+      plenum_votes: 2,
+      first_activity_date: "2026-07-05",
+      last_activity_date: "2026-07-29",
+      days_in_process: 24,
+    });
+    expect(h.timeline.map((e) => e.kind)).toEqual([
+      "committee_session",
+      "committee_session",
+      "plenum_session",
+      "plenum_session",
+      "plenum_session",
+      "plenum_vote",
+      "plenum_vote",
+      "published",
+    ]);
+    // Chronological dates are non-decreasing
+    const dates = h.timeline.map((e) => e.date!);
+    expect(dates).toEqual([...dates].sort());
+    // Consecutive duplicate names in KNS_BillName are deduplicated (5 raw rows -> 4 distinct steps)
+    expect(h.name_history).toHaveLength(4);
+    expect(h.name_history[0]!.stage).toBe("לקריאה הראשונה");
+    expect(h.name_history[h.name_history.length - 1]!.name).toContain("תיקון מס' 170");
+    // Split from the 2026 Economic Plan bill
+    expect(h.related_bills.split_from).toHaveLength(1);
+    expect(h.related_bills.split_from[0]!.bill_id).toBe(1046680);
+    expect(h.related_bills.split_from[0]!.name).toContain("התוכנית הכלכלית");
+    expect(h.related_bills.split_into).toEqual([]);
+  });
+
+  it("orders midnight roll-call votes after the plenum session on the same day", async () => {
+    const h = await client().getBillHistory(2247079);
+    expect(h.knesset_num).toBe(26);
+    expect(h.passed).toBe(false);
+    expect(h.publication_date).toBeNull();
+    expect(h.summary.committee_sessions).toBe(2);
+    expect(h.summary.plenum_appearances).toBe(2);
+    expect(h.summary.plenum_discussions).toBe(1);
+    expect(h.summary.plenum_votes).toBe(1);
+    const nov25 = h.timeline.filter((e) => e.date === "2026-11-25");
+    expect(nov25.map((e) => e.kind)).toEqual(["plenum_session", "plenum_vote"]);
+    const vote = nov25[1]!;
+    expect(vote.kind).toBe("plenum_vote");
+    if (vote.kind === "plenum_vote") {
+      expect(vote.vote_id).toBe(46750);
+      expect(vote.time).toBeNull();
+    }
+  });
+
+  it("tracks a full multi-reading lifecycle and merged bills", async () => {
+    const h = await client().getBillHistory(2228513);
+    expect(h.passed).toBe(true);
+    expect(h.committee).toBe("ועדת העבודה והרווחה");
+    expect(h.summary).toMatchObject({
+      committee_sessions: 5,
+      plenum_appearances: 8,
+      plenum_discussions: 5,
+      plenum_votes: 4,
+      days_in_process: 504,
+    });
+    expect(h.timeline).toHaveLength(18);
+    expect(h.timeline[0]!.date).toBe("2025-03-03");
+    expect(h.timeline[h.timeline.length - 1]!.kind).toBe("published");
+    expect(h.name_history).toHaveLength(4);
+    expect(h.related_bills.merged_bills.map((b) => b.bill_id)).toEqual([2233344, 2240556, 2240954]);
+    expect(h.related_bills.merged_bills.every((b) => b.status === "מוזגה עם הצעת חוק אחרת")).toBe(true);
+  });
+
+  it("throws KnessetApiError for an unknown bill id", async () => {
+    await expect(client().getBillHistory(999999999)).rejects.toThrow(/No bill with id 999999999/);
+  });
+});

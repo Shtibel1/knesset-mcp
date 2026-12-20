@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — 2026-12-20
+
+Bill legislative history timeline.
+
+- `get_bill_history`: chronological legislative timeline of a bill combining committee sessions (`KNS_CmtSessionItem` + `KNS_CommitteeSession`, with committee name and stage status), plenum appearances and readings (`KNS_PlmSessionItem` + `KNS_PlenumSession`, distinguishing table-layings from discussions via `is_discussion`), plenum votes (`KNS_PlenumVote`, sorting midnight roll-call votes after the day's plenum session), and Reshumot publication (`PublicationDate`, series, magazine and page).
+- Includes deduplicated `name_history` across readings (`KNS_BillName`), `related_bills` (`split_from`, `split_into`, `merged_into`, `merged_bills` via `KNS_BillSplit` and `KNS_BillUnion` with resolved names and statuses), `former_initiators` (`KNS_BillHistoryInitiator`), and a `summary` with counts and `days_in_process`.
+- Resource template `knesset://bill/{id}/history`.
+- 100 tests (5 new), with bill-history fixtures recorded from the live API on 2026-12-20.
+
 ## 0.4.0 — 2026-12-10
 
 Member voting statistics and faction loyalty.

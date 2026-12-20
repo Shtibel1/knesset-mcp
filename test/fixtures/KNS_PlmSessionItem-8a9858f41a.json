@@ -1,0 +1,1 @@
+{"@odata.context":"https://knesset.gov.il/OdataV4/ParliamentInfo/$metadata#KNS_PlmSessionItem(Id,PlenumSessionID,StatusID,Ordinal,IsDiscussion)","value":[{"Id":107223,"PlenumSessionID":2247250,"Ordinal":1,"StatusID":104,"IsDiscussion":0},{"Id":169845,"PlenumSessionID":2247252,"Ordinal":3,"StatusID":150,"IsDiscussion":1}]}

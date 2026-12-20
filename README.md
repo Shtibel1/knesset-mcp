@@ -31,6 +31,7 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `get_member` | A person's profile: current faction and roles with ministry and committee, every faction and Knesset term served, number of bills initiated and parliamentary questions asked, the five most recently updated bills they initiated and earlier roles. |
 | `search_bills` | Bills by Hebrew words in the title, Knesset term, `kind` (`government` / `private` / `committee`), status text (`קריאה ראשונה`), `passed_only` (became law) or `initiator_person_id`. Newest activity first, with status, handling committee and law number. |
 | `get_bill` | One bill in full: kind, status, committee, law number, publication details (Reshumot), initiators and co-signers **with names**, and links to the documents. |
+| `get_bill_history` | Full **legislative timeline** of a bill: every committee session (with committee name and stage status), plenum appearance and reading (`is_discussion`), plenum vote, and Reshumot publication in chronological order, plus historical name changes across readings, split/merged related bills and former initiators. |
 | `list_bill_statuses` | Every legislative status a bill can have and its ids, for the `status` filter. |
 | `list_committees` | Committees of a Knesset term (standing, special, joint, sub-committees) with type, parent committee and contact email. |
 | `get_committee` | Who sits on a committee: chair(s), members, substitute members (ממלא מקום) and observers with each one's faction, seats per faction, members who left (`include_former`), total sessions held and the next five sessions. Defaults to today (or a former committee's last day); `as_of` shows the committee on any date. |
@@ -53,6 +54,7 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `knesset://bill-statuses` | Every legislative status a bill can have |
 | `knesset://member/{id}` | Profile of a person by id (same as `get_member`) |
 | `knesset://bill/{id}` | Full record of a bill by id (same as `get_bill`) |
+| `knesset://bill/{id}/history` | Chronological legislative timeline, name history and split/merged bills (same as `get_bill_history`) |
 | `knesset://committee/{id}` | A committee's chairs, members and seats per faction (same as `get_committee`) |
 | `knesset://vote/{id}` | Tally, faction breakdown and member votes of a plenum vote (same as `get_plenum_vote`) |
 
@@ -97,7 +99,7 @@ Then ask your agent things like:
 ```bash
 npx -y github:Shtibel1/knesset-mcp --http --port 3000
 # → knesset-mcp listening on http://127.0.0.1:3000/mcp
-curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.4.0"}
+curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.5.0"}
 ```
 
 ```json
@@ -156,6 +158,8 @@ Real output from the built server against the live Knesset API, run on **2026-11
 | `get_committee { 4186, as_of: "2024-01-01" }` *(2026-12-03)* | The 25th Knesset's Finance Committee on 1 Jan 2024: chair Moshe Gafni (UTJ), 19 members, 7 substitutes |
 | `get_member_vote_stats { 30993, from_date: "2026-11-10", to_date: "2026-11-30" }` *(2026-12-10)* | חסן אלנסאסרה (Joint List): 29 votes with member records, 18 for, 4 against, 1 abstain, did not vote in 5 (79.3% participation; 91.4 members recorded in an average vote); **95.7% loyalty** — 22 of 23 with the faction line, one departure: abstained on setting up the special committee to oversee the law on prosecuting the 7 October massacre, while the 6 other Joint List members who voted were for it |
 | `get_member_vote_stats { 1027, from_date: "2024-03-01", to_date: "2024-03-31", max_votes: 400 }` *(2026-12-10)* | Gideon Sa'ar across the split from National Unity (13 Mar 2024): 378 votes, 177 cast; loyalty 97.7% — 2 votes with National Unity, 175 with Sa'ar's new faction הימין הממלכתי, where his 4 departures were all on 13 Mar (he voted for the 2024 supplementary budget and the deficit-reduction bill while his 3 faction colleagues voted against) |
+| `get_bill_history { 2240465 }` *(2026-12-20)* | Planning & Building Law (Amendment 170): split from the 2026 Economic Plan (`1046680`), 2 Interior Committee sessions on 5 Jul, laid on table 7 Jul, passed 2nd & 3rd readings 28 Jul (votes `46686` / `46685`), published in Sefer HaChukim 29 Jul (24 days); 4 name stages |
+| `get_bill_history { 2228513 }` *(2026-12-20)* | Foster Care Law (Amendment 8): 504-day private bill lifecycle (3 Mar 2025 → 20 Jul 2026), 5 Labor & Welfare Committee sessions, 8 plenum appearances (5 discussions), 4 votes, 3 merged bills (`2233344`, `2240556`, `2240954`) |
 
 <details>
 <summary>Raw <code>get_bill</code> response (shortened)</summary>
@@ -183,7 +187,7 @@ Real output from the built server against the live Knesset API, run on **2026-11
 flowchart LR
   C["MCP client<br/>(Claude Desktop, Cursor, agents)"] -- stdio --> CLI[cli.ts]
   R["Remote agents"] -- "POST /mcp" --> H["http.ts<br/>stateless Streamable HTTP<br/>origin check · /healthz"]
-  CLI --> S["server.ts<br/>17 tools · 4 resources + 4 templates<br/>zod schemas · isError results"]
+  CLI --> S["server.ts<br/>18 tools · 4 resources + 5 templates<br/>zod schemas · isError results"]
   CLI -- "--http" --> H
   H -- "new server per request<br/>shared KnessetClient" --> S
   S --> K
@@ -206,7 +210,7 @@ flowchart LR
 | --- | --- |
 | Overview | `KNS_KnessetDates`, `KNS_Faction`, `KNS_PersonToPosition` (faction-member records → seats), `KNS_Bill`, `KNS_Committee`, `KNS_CommitteeSession`, `KNS_PlenumSession` — counts via `$count` |
 | Members | `KNS_Person` narrowed by the longest name word, other words matched locally; `KNS_PersonToPosition` + `KNS_Position` for roles; `KNS_BillInitiator` and `KNS_Query` for activity counts |
-| Bills | `KNS_Bill` with `contains(Name, …)`, `SubTypeID`, `StatusID in (…)`; `KNS_Status`, `KNS_Committee`, `KNS_BillInitiator`, `KNS_Person`, `KNS_DocumentBill` joined for `get_bill` |
+| Bills | `KNS_Bill` with `contains(Name, …)`, `SubTypeID`, `StatusID in (…)`; `KNS_Status`, `KNS_Committee`, `KNS_BillInitiator`, `KNS_Person`, `KNS_DocumentBill` joined for `get_bill`; `KNS_CmtSessionItem`, `KNS_PlmSessionItem`, `KNS_PlenumVote`, `KNS_BillName`, `KNS_BillSplit`, `KNS_BillUnion`, `KNS_BillHistoryInitiator` joined for `get_bill_history` |
 | Sessions | `KNS_CommitteeSession` / `KNS_PlenumSession` with Israeli day boundaries (`+02:00` / `+03:00`), `KNS_CmtSessionItem` for agendas |
 | Laws and questions | `KNS_IsraelLaw`; `KNS_Query` with `KNS_GovMinistry`, `KNS_Status` and `KNS_Person` joins |
 | Plenum votes | `KNS_PlenumVote` (title, date, method, `ItemID` = the bill or agenda item); `KNS_PlenumVoteResult` (one row per member, `ResultCode` 6–11); `KNS_PersonToPosition` faction records valid on the vote's day for the faction breakdown; `$count` per result for a member's totals |
@@ -238,8 +242,8 @@ scripts/
   record-fixtures.mjs  re-records every fixture from the live API and prints each result
 test/
   scenarios.mjs    the live calls whose responses are recorded (shared by the recorder and the tests)
-  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30, vote statistics: 2026-12-10)
-  *.test.ts        95 vitest tests; fetch replays the fixtures, so CI never hits the network
+  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30, vote statistics: 2026-12-10, bill history: 2026-12-20)
+  *.test.ts        100 vitest tests; fetch replays the fixtures, so CI never hits the network
 ```
 
 ## Development
@@ -259,7 +263,7 @@ This is an unofficial client. All data comes from the [Knesset](https://main.kne
 ## Roadmap
 
 - [ ] Publish to npm so `npx knesset-mcp` works without the GitHub shorthand
-- [ ] Bill history timeline (readings, committee decisions) from the bill-history tables
+- [x] Bill history timeline (readings, committee decisions, name history, splits & merges) (v0.5.0)
 - [x] Member voting statistics: participation and loyalty to the member's faction (v0.4.0)
 - [x] Committee members and chairs per committee, on any date (v0.3.0)
 - [x] Plenum votes: search, tally with per-faction breakdown, member voting records (v0.2.0)
