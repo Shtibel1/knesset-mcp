@@ -30,6 +30,7 @@ describe("MCP server", () => {
       "get_member_votes",
       "get_plenum_sessions",
       "get_plenum_vote",
+      "get_secondary_law",
       "list_bill_statuses",
       "list_committees",
       "list_factions",
@@ -38,6 +39,7 @@ describe("MCP server", () => {
       "search_members",
       "search_plenum_votes",
       "search_queries",
+      "search_secondary_laws",
     ]);
     expect(tools.every((t) => (t.description ?? "").length > 80)).toBe(true);
     expect(client.getServerVersion()).toMatchObject({ name: "knesset-mcp", version: VERSION });
@@ -147,7 +149,7 @@ describe("MCP server", () => {
     const { resources } = await client.listResources();
     expect(resources.map((r) => r.uri).sort()).toEqual(["knesset://bill-statuses", "knesset://committees", "knesset://factions", "knesset://overview"]);
     const { resourceTemplates } = await client.listResourceTemplates();
-    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://bill/{id}/history", "knesset://committee/{id}", "knesset://member/{id}", "knesset://vote/{id}"]);
+    expect(resourceTemplates.map((r) => r.uriTemplate).sort()).toEqual(["knesset://bill/{id}", "knesset://bill/{id}/history", "knesset://committee/{id}", "knesset://member/{id}", "knesset://secondary-law/{id}", "knesset://vote/{id}"]);
 
     const factions = await client.readResource({ uri: "knesset://factions" });
     expect(JSON.parse((factions.contents[0] as { text: string }).text)).toMatchObject({ knesset_num: 26, total_members: 120 });
@@ -167,5 +169,22 @@ describe("MCP server", () => {
     expect(JSON.parse((committee.contents[0] as { text: string }).text)).toMatchObject({ committee_id: 4288, counts: { members: 22 } });
 
     await expect(client.readResource({ uri: "knesset://bill/abc" })).rejects.toThrow(/Invalid bill id/);
+  });
+  it("chains secondary legislation search to details and the resource", async () => {
+    const client = await connect();
+    const search = await client.callTool({ name: "search_secondary_laws", arguments: { authorizing_law_id: 2000985, regulator: "חקלאות", limit: 3 } });
+    expect(search.isError).toBeFalsy();
+    const id = (search.structuredContent as { results: { secondary_law_id: number }[] }).results[0]!.secondary_law_id;
+    expect(id).toBe(2233763);
+    const detail = await client.callTool({ name: "get_secondary_law", arguments: { secondary_law_id: id } });
+    expect(detail.isError).toBeFalsy();
+    expect(detail.structuredContent).toMatchObject({ secondary_law_id: 2233763, published: "2025-12-24" });
+    const res = await client.readResource({ uri: "knesset://secondary-law/2233763" });
+    expect(JSON.parse((res.contents[0] as { text: string }).text)).toEqual(detail.structuredContent);
+    const missing = await client.callTool({ name: "get_secondary_law", arguments: { secondary_law_id: 999999999 } });
+    expect(missing.isError).toBe(true);
+    expect(text(missing)).toContain("No secondary law with id 999999999");
+    const bad = await client.callTool({ name: "search_secondary_laws", arguments: { kind: "treaty" } });
+    expect(bad.isError).toBe(true);
   });
 });

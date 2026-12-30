@@ -1,6 +1,6 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { BILL_SUBTYPES, DEFAULT_STATS_VOTES, KnessetClient, MAX_STATS_VOTES, MEMBER_VOTE_FILTERS, VERSION, type KnessetClientOptions, type MemberVoteFilter } from "./lib/knesset.js";
+import { BILL_SUBTYPES, DEFAULT_STATS_VOTES, KnessetClient, MAX_STATS_VOTES, MEMBER_VOTE_FILTERS, SECONDARY_LAW_KINDS, SECONDARY_LAW_SORTS, VERSION, type KnessetClientOptions, type MemberVoteFilter } from "./lib/knesset.js";
 
 const json = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
@@ -237,6 +237,44 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
     safe((a: Parameters<KnessetClient["searchQueries"]>[0]) => knesset.searchQueries(a)),
   );
 
+  server.registerTool(
+    "search_secondary_laws",
+    {
+      title: "Search secondary legislation",
+      description:
+        "Search Israeli secondary legislation (חקיקת משנה): regulations (תקנות), orders (צווים), rules, notices and decisions, by Hebrew title words, authorizing law (authorizing_law_id from search_laws), regulator or ministry, committee, Knesset term, kind, status, emergency flag and publication dates. Returns the authorizing laws, responsible bodies and Reshumot publication, with next_offset for further pages. Searches all Knesset terms unless filtered. These records do not establish current legal validity.",
+      inputSchema: {
+        query: z.string().max(300).optional().describe("Hebrew words that must all appear in the title, e.g. 'תקנות התעבורה'"),
+        knesset_num: z.number().int().min(1).max(60).optional().describe("Knesset term number (default: all terms)"),
+        authorizing_law_id: z.number().int().min(1).optional().describe("Only instruments made under this law (law_id from search_laws)"),
+        regulator: z.string().max(200).optional().describe("Text in the name of the responsible body, e.g. 'משרד הבריאות'"),
+        committee_id: z.number().int().min(1).optional().describe("Only instruments handled by this committee (see list_committees)"),
+        kind: z.enum(Object.keys(SECONDARY_LAW_KINDS) as [keyof typeof SECONDARY_LAW_KINDS, ...(keyof typeof SECONDARY_LAW_KINDS)[]]).optional().describe("Type of instrument: regulation, order, rules, decision, notice, declaration or other"),
+        status: z.string().max(200).optional().describe("Text contained in the status, e.g. 'לדיון בוועדה' or 'פורסם ברשומות'"),
+        emergency_only: z.boolean().optional().describe("Only instruments marked as emergency"),
+        published_only: z.boolean().optional().describe("Only instruments with a Reshumot publication date"),
+        published_from: isoDate("First publication day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        published_to: isoDate("Last publication day, inclusive (YYYY-MM-DD, Israel time)").optional(),
+        include_other_actions: z.boolean().optional().describe("Also include statutory reports and other actions under a law (default false)"),
+        sort: z.enum(SECONDARY_LAW_SORTS).optional().describe("updated: most recently updated first; published: latest publication first, published instruments only. Default published when a publication filter is set, otherwise updated"),
+        limit: limit(20),
+        offset: z.number().int().min(0).max(1000).optional().describe("Number of results to skip; use next_offset from the previous response (default 0)"),
+      },
+    },
+    safe((a: Parameters<KnessetClient["searchSecondaryLaws"]>[0]) => knesset.searchSecondaryLaws(a)),
+  );
+
+  server.registerTool(
+    "get_secondary_law",
+    {
+      title: "Secondary legislation details",
+      description:
+        "Full record of one instrument of secondary legislation (חקיקת משנה): status, authorizing laws, responsible regulators, documents, a chronological timeline of committee and plenum sessions, approvals, votes and Reshumot publication, and the related legislation it changed or that changed it.",
+      inputSchema: { secondary_law_id: z.number().int().min(1).describe("Secondary legislation id (find it with search_secondary_laws)") },
+    },
+    safe(({ secondary_law_id }: { secondary_law_id: number }) => knesset.getSecondaryLaw(secondary_law_id)),
+  );
+
   // ---- resources --------------------------------------------------------------------
 
   server.registerTool(
@@ -371,6 +409,13 @@ export function createServer(options: KnessetClientOptions | KnessetClient = {})
     new ResourceTemplate("knesset://vote/{id}", { list: undefined }),
     { title: "Plenum vote", description: "Tally, faction breakdown and member votes of a plenum vote by id (same as get_plenum_vote).", mimeType: "application/json" },
     async (uri, { id }) => resource(uri, await knesset.getPlenumVote(idParam(id, "vote id"))),
+  );
+
+  server.registerResource(
+    "secondary-law",
+    new ResourceTemplate("knesset://secondary-law/{id}", { list: undefined }),
+    { title: "Secondary legislation", description: "Secondary legislation details, timeline and documents by id (same as get_secondary_law).", mimeType: "application/json" },
+    async (uri, { id }) => resource(uri, await knesset.getSecondaryLaw(idParam(id, "secondary law id"))),
   );
 
   return server;

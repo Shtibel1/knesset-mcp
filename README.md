@@ -9,13 +9,13 @@
 [![MCP](https://img.shields.io/badge/Model_Context_Protocol-server-4f46e5)](https://modelcontextprotocol.io)
 ![Data](https://img.shields.io/badge/data-Knesset_open_data-312e81)
 
-**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, how every member voted and how loyal they are to their faction, committee agendas, laws and parliamentary questions.**
+**The Israeli Knesset for any MCP client: members and factions, bills and where they stand, how every member voted and how loyal they are to their faction, committee agendas, laws, secondary legislation and parliamentary questions.**
 
 </div>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#tools">Tools</a> · <a href="#live-example">Live example</a> · <a href="#architecture">Architecture</a> · <a href="#roadmap">Roadmap</a></p>
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, every plenum vote (הצבעה) since 2003 with its tally, per-faction breakdown and each member's vote, each member's voting statistics and loyalty to their faction, who sits on every committee and what the committees are discussing this week, the register of Israeli laws including the Basic Laws, and the parliamentary questions (שאילתות) put to ministers.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI agents the official, live parliamentary data of the **Israeli Knesset** (הכנסת): who sits in the current Knesset and for which faction, every bill (הצעת חוק) with its legislative status and initiators, every plenum vote (הצבעה) since 2003 with its tally, per-faction breakdown and each member's vote, each member's voting statistics and loyalty to their faction, who sits on every committee and what the committees are discussing this week, the register of Israeli laws including the Basic Laws and the secondary legislation (regulations and orders) made under them, and the parliamentary questions (שאילתות) put to ministers.
 
 It talks directly to the Knesset's free, public OData service (`knesset.gov.il/OdataV4/ParliamentInfo`): no API key, no scraping. The server hides its quirks (100-row pages, undocumented query-length limits, an HTTP 473 for perfectly valid filters), joins the lookup tables (statuses, ministries, positions, committees, people) for you and returns clean, named JSON.
 
@@ -42,6 +42,8 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `get_member_votes` | A member's plenum voting record, newest first, with totals per result in the same date range; filter by dates or by result (e.g. only the votes they opposed). |
 | `get_member_vote_stats` | A member's **voting statistics** over a date range or Knesset term (default: the current Knesset): votes cast for / against / abstain, participation and non-participation in the votes that have per-member records (with the average turnout for context), and **faction loyalty** — how often they voted with the majority of their own faction colleagues that day, per faction if they switched — plus the latest votes where they broke from the faction line. Comes with caveats on what the data can and cannot tell. |
 | `search_laws` | The register of Israeli laws by Hebrew words in the name; filter to Basic Laws (חוקי יסוד) or laws in force. Publication date, latest amendment and validity. |
+| `search_secondary_laws` | **Secondary legislation** (חקיקת משנה): regulations, orders, rules, notices and decisions by Hebrew title words, `authorizing_law_id` (from `search_laws`), `regulator`, `committee_id`, Knesset term, `kind`, status, emergency flag and publication dates. Paginated with `offset` / `next_offset`; searches all Knesset terms unless filtered. |
+| `get_secondary_law` | One instrument of secondary legislation: authorizing laws, responsible regulators, documents, a chronological timeline of committee and plenum sessions, approvals, votes and Reshumot publication, and related instruments it changed or that changed it. |
 | `search_queries` | Parliamentary questions by subject words, asking member, ministry name (`משרד הבריאות`), status (`נענתה`) and Knesset term. Who asked which ministry, when, and whether and when it was answered. |
 
 ### Resources
@@ -57,6 +59,9 @@ Part of a small family of Israeli MCP servers: [cbs-mcp](https://github.com/Shti
 | `knesset://bill/{id}/history` | Chronological legislative timeline, name history and split/merged bills (same as `get_bill_history`) |
 | `knesset://committee/{id}` | A committee's chairs, members and seats per faction (same as `get_committee`) |
 | `knesset://vote/{id}` | Tally, faction breakdown and member votes of a plenum vote (same as `get_plenum_vote`) |
+| `knesset://secondary-law/{id}` | Secondary legislation details, timeline, related instruments and documents (same as `get_secondary_law`) |
+
+Secondary legislation searches exclude statutory reports and other actions under a law unless `include_other_actions` is true. Each `authorizing_laws` entry has a `record_type` (`law`, `bill`, `secondary_law` or `unknown`) because the Knesset also links instruments to amending bills and other regulations. When filtering by authorizing law or regulator, repeated links are removed before paging and `total_matches` is `null` if there are more results than were read. These are records of the Knesset's handling of an instrument; publication alone does not establish that it is currently in force.
 
 Every tool returns human-readable JSON text and `structuredContent`. Bad input (unknown id, malformed date, a status that matches nothing, a range over 62 days) produces an MCP `isError` result with a clear message instead of crashing the session.
 
@@ -99,7 +104,7 @@ Then ask your agent things like:
 ```bash
 npx -y github:Shtibel1/knesset-mcp --http --port 3000
 # → knesset-mcp listening on http://127.0.0.1:3000/mcp
-curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.5.0"}
+curl http://127.0.0.1:3000/healthz   # {"status":"ok","name":"knesset-mcp","version":"0.6.0"}
 ```
 
 ```json
@@ -160,6 +165,7 @@ Real output from the built server against the live Knesset API, run on **2026-11
 | `get_member_vote_stats { 1027, from_date: "2024-03-01", to_date: "2024-03-31", max_votes: 400 }` *(2026-12-10)* | Gideon Sa'ar across the split from National Unity (13 Mar 2024): 378 votes, 177 cast; loyalty 97.7% — 2 votes with National Unity, 175 with Sa'ar's new faction הימין הממלכתי, where his 4 departures were all on 13 Mar (he voted for the 2024 supplementary budget and the deficit-reduction bill while his 3 faction colleagues voted against) |
 | `get_bill_history { 2240465 }` *(2026-12-20)* | Planning & Building Law (Amendment 170): split from the 2026 Economic Plan (`1046680`), 2 Interior Committee sessions on 5 Jul, laid on table 7 Jul, passed 2nd & 3rd readings 28 Jul (votes `46686` / `46685`), published in Sefer HaChukim 29 Jul (24 days); 4 name stages |
 | `get_bill_history { 2228513 }` *(2026-12-20)* | Foster Care Law (Amendment 8): 504-day private bill lifecycle (3 Mar 2025 → 20 Jul 2026), 5 Labor & Welfare Committee sessions, 8 plenum appearances (5 discussions), 4 votes, 3 merged bills (`2233344`, `2240556`, `2240954`) |
+| `get_secondary_law { 2233763 }` *(2026-12-30)* | Plant Council regulations (amendment), made under the Plant Council law (`2000985`) by the Ministry of Agriculture; Economic Affairs Committee session and approval 8 Dec 2025, published in Reshumot 24 Dec 2025, 2 documents |
 
 <details>
 <summary>Raw <code>get_bill</code> response (shortened)</summary>
@@ -187,7 +193,7 @@ Real output from the built server against the live Knesset API, run on **2026-11
 flowchart LR
   C["MCP client<br/>(Claude Desktop, Cursor, agents)"] -- stdio --> CLI[cli.ts]
   R["Remote agents"] -- "POST /mcp" --> H["http.ts<br/>stateless Streamable HTTP<br/>origin check · /healthz"]
-  CLI --> S["server.ts<br/>18 tools · 4 resources + 5 templates<br/>zod schemas · isError results"]
+  CLI --> S["server.ts<br/>20 tools · 4 resources + 6 templates<br/>zod schemas · isError results"]
   CLI -- "--http" --> H
   H -- "new server per request<br/>shared KnessetClient" --> S
   S --> K
@@ -213,6 +219,7 @@ flowchart LR
 | Bills | `KNS_Bill` with `contains(Name, …)`, `SubTypeID`, `StatusID in (…)`; `KNS_Status`, `KNS_Committee`, `KNS_BillInitiator`, `KNS_Person`, `KNS_DocumentBill` joined for `get_bill`; `KNS_CmtSessionItem`, `KNS_PlmSessionItem`, `KNS_PlenumVote`, `KNS_BillName`, `KNS_BillSplit`, `KNS_BillUnion`, `KNS_BillHistoryInitiator` joined for `get_bill_history` |
 | Sessions | `KNS_CommitteeSession` / `KNS_PlenumSession` with Israeli day boundaries (`+02:00` / `+03:00`), `KNS_CmtSessionItem` for agendas |
 | Laws and questions | `KNS_IsraelLaw`; `KNS_Query` with `KNS_GovMinistry`, `KNS_Status` and `KNS_Person` joins |
+| Secondary legislation | `KNS_SecondaryLaw` with `KNS_SecLawAuthorizingLaw` (→ `KNS_IsraelLaw`, `KNS_Bill` or another `KNS_SecondaryLaw`), `KNS_SecLawRegulator`, `KNS_DocumentSecondaryLaw`, `KNS_SecToSecBinding`, and committee/plenum items and votes (`ItemTypeID` 6000) |
 | Plenum votes | `KNS_PlenumVote` (title, date, method, `ItemID` = the bill or agenda item); `KNS_PlenumVoteResult` (one row per member, `ResultCode` 6–11); `KNS_PersonToPosition` faction records valid on the vote's day for the faction breakdown; `$count` per result for a member's totals |
 | Member vote statistics | The member's faction records and all their factions' members (`KNS_PersonToPosition`); then 100 votes per request from `KNS_PlenumVote` with `$expand=VoteResults($filter=MkId in (<member + colleagues>))`, and a second request with `$expand=VoteResults($count=true;$top=0)` for each vote's number of member records (0 = show of hands / secret, left out). The API stores no "absent" rows for recent votes, so not voting = a vote with records but none for the member |
 
@@ -225,6 +232,7 @@ flowchart LR
 - Expanded collections (`$expand`) are cut at **100 rows**, so vote statistics only expand the member's own faction colleagues (at most 100 ids) and take the per-vote totals from `$count`.
 - Roll-call (שמית) votes are stored at midnight with no time of day, so `time` is `null` for them instead of a fake `00:00`.
 - `+` is not accepted for spaces (`%20` is used), and Israeli day boundaries use the correct UTC offset on either side of daylight-saving time.
+- Collection filters such as `KNS_SecLawAuthorizingLaw/any(...)` give **HTTP 473**, so secondary legislation is searched from the link tables, with repeated links deduplicated; secondary-law statuses come from the record itself because some descriptions in `KNS_Status` are null.
 
 ### Layout
 
@@ -242,8 +250,8 @@ scripts/
   record-fixtures.mjs  re-records every fixture from the live API and prints each result
 test/
   scenarios.mjs    the live calls whose responses are recorded (shared by the recorder and the tests)
-  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30, vote statistics: 2026-12-10, bill history: 2026-12-20)
-  *.test.ts        100 vitest tests; fetch replays the fixtures, so CI never hits the network
+  fixtures/        real Knesset API responses recorded on 2026-11-29 (votes: 2026-11-30, vote statistics: 2026-12-10, bill history: 2026-12-20, secondary legislation: 2026-12-30)
+  *.test.ts        110 vitest tests; fetch replays the fixtures, so CI never hits the network
 ```
 
 ## Development
@@ -263,6 +271,7 @@ This is an unofficial client. All data comes from the [Knesset](https://main.kne
 ## Roadmap
 
 - [ ] Publish to npm so `npx knesset-mcp` works without the GitHub shorthand
+- [x] Secondary legislation: search regulations and orders, authorizing laws, regulators, proceedings and documents (v0.6.0)
 - [x] Bill history timeline (readings, committee decisions, name history, splits & merges) (v0.5.0)
 - [x] Member voting statistics: participation and loyalty to the member's faction (v0.4.0)
 - [x] Committee members and chairs per committee, on any date (v0.3.0)

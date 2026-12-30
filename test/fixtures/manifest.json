@@ -738,5 +738,409 @@
   "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+eq+999999999&%24top=1": {
     "file": "KNS_Bill-4bccf68917.json",
     "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24count=true&%24filter=TypeID+eq+6100+and+KnessetNum+eq+26&%24orderby=LastUpdatedDate+desc%2CId+desc&%24select=Id%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate&%24top=5": {
+    "file": "KNS_SecondaryLaw-f73ec473de.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284314%2C4290%2C4289%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-304a88c4da.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282248751%2C2244627%2C2248448%2C2248239%2C2248092%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-313988a1ff.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282248751%2C2244627%2C2248448%2C2248239%2C2248092%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-ae2aaedd15.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282238756%2C2001396%2C2139579%2C2001104%2C2224454%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-23361af5b7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%282139579%2C2224454%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-641535a9e8.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%282139579%2C2224454%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Bill-2e92f56ac3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24count=true&%24filter=TypeID+eq+6100+and+contains%28Name%2C%27%D7%A6%D7%95%27%29+and+KnessetNum+eq+25+and+ClassificationID+eq+6025+and+contains%28StatusName%2C%27%D7%A4%D7%95%D7%A8%D7%A1%D7%9D%27%29+and+PublicationDate+ge+2025-07-01T00%3A00%3A00%2B03%3A00+and+PublicationDate+lt+2025-08-01T00%3A00%3A00%2B03%3A00&%24orderby=PublicationDate+desc%2CId+desc&%24select=Id%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate&%24top=3": {
+    "file": "KNS_SecondaryLaw-dcb5eea033.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282233623%2C2233632%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-90f590dbbc.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282233623%2C2233632%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-173cc6e6a6.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284198%2C4191%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-c710c949b1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282002320%2C2212578%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-cd10a66272.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282000002%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-2206993b14.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24expand=KNS_SecondaryLaw%28%24select%3DId%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate%29&%24filter=AuthorizingLawID+eq+2000002+and+KNS_SecondaryLaw%2FTypeID+eq+6100+and+contains%28KNS_SecondaryLaw%2FName%2C%27%D7%AA%D7%A7%D7%A0%D7%95%D7%AA%27%29&%24orderby=KNS_SecondaryLaw%2FLastUpdatedDate+desc%2CSecondaryLawID+desc%2CId+desc&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-e82c973219.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284193%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-9180b9d2c1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282224866%2C2242167%2C2199892%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-4cf72e7207.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282224866%2C2242167%2C2199892%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-2c53957b82.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282193120%2C2161575%2C2067697%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-06a954c3c8.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%282222%2C926%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-041a76738b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282193120%2C2161575%2C2067697%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-f01ce05e81.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282143516%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-384b934dbd.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24expand=KNS_SecondaryLaw%28%24select%3DId%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate%29&%24filter=AuthorizingLawID+eq+2143516+and+KNS_SecondaryLaw%2FTypeID+eq+6100+and+contains%28KNS_SecondaryLaw%2FName%2C%27%D7%A9%D7%93%D7%95%D7%AA%27%29+and+contains%28KNS_SecondaryLaw%2FName%2C%27%D7%AA%D7%A2%D7%95%D7%A4%D7%94%27%29&%24orderby=KNS_SecondaryLaw%2FLastUpdatedDate+desc%2CSecondaryLawID+desc%2CId+desc&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-78c712802e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%282222%2C2215%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-df16b8313b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282169628%2C2161798%2C2192190%2C2191339%2C2159195%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-fdc87320af.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282169628%2C2161798%2C2192190%2C2191339%2C2159195%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-fddce2f82d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24expand=KNS_SecondaryLaw%28%24select%3DId%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate%29&%24filter=contains%28RegulatorDesc%2C%27%D7%9E%D7%A9%D7%A8%D7%93%27%29+and+contains%28RegulatorDesc%2C%27%D7%94%D7%91%D7%A8%D7%99%D7%90%D7%95%D7%AA%27%29+and+KNS_SecondaryLaw%2FTypeID+eq+6100&%24orderby=KNS_SecondaryLaw%2FLastUpdatedDate+desc%2CSecondaryLawID+desc%2CId+desc&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawRegulator-bcd33f133e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284189%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-93d5c780b9.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282245192%2C2245189%2C2245188%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-483ce9322b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282245192%2C2245189%2C2245188%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-17e4899159.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282000453%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-d17ce3be65.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282000985%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-6bdad9864e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24expand=KNS_SecondaryLaw%28%24select%3DId%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate%29&%24filter=AuthorizingLawID+eq+2000985+and+KNS_SecondaryLaw%2FTypeID+eq+6100&%24orderby=KNS_SecondaryLaw%2FLastUpdatedDate+desc%2CSecondaryLawID+desc%2CId+desc&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-17ae02a3a6.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282233763%2C2114586%2C2130492%2C2135444%2C2153841%2C2136331%2C2135484%2C2135452%2C2135451%2C2135269%2C2134501%2C2133983%2C2133406%2C2133251%2C2133210%2C2133168%2C2132584%2C2129908%2C2125486%2C2124544%2C2124234%2C2124058%2C2123022%2C2122980%2C2122075%2C2121561%2C2121442%2C2121082%2C2120564%2C2120313%2C2119889%2C2119834%2C2119497%2C2119321%2C2119061%2C2118372%2C2118172%2C2117954%2C2117527%2C2117238%2C2116715%2C2116690%2C2116689%2C2116189%2C2116151%2C2116048%2C2115519%2C2115510%2C2115401%2C2115021%2C2114737%2C2114587%2C2114565%2C2114564%2C2114302%2C2114035%2C2113926%2C2113880%2C2113801%2C2113707%29+and+contains%28RegulatorDesc%2C%27%D7%97%D7%A7%D7%9C%D7%90%D7%95%D7%AA%27%29&%24orderby=Id&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawRegulator-dff0f412c8.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282113659%2C2113241%2C2113043%2C2112911%2C2112725%2C2112714%2C2112712%2C2112599%2C2112426%2C2112280%2C2112269%2C2112010%2C2111940%2C2111939%2C2111938%2C2111752%2C2111698%2C2111399%2C2111332%2C2111330%2C2111241%2C2111052%2C2110993%2C2110743%2C2110666%2C2110567%2C2110526%2C2110518%2C2110394%2C2110339%2C2110313%2C2110311%2C2110203%2C2110192%2C2110163%2C2110120%2C2110051%2C2109892%2C2109891%2C2109797%29+and+contains%28RegulatorDesc%2C%27%D7%97%D7%A7%D7%9C%D7%90%D7%95%D7%AA%27%29&%24orderby=Id&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawRegulator-1ffc881ff3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24expand=KNS_SecondaryLaw%28%24select%3DId%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate%29&%24filter=AuthorizingLawID+eq+2000985+and+KNS_SecondaryLaw%2FTypeID+eq+6100&%24orderby=KNS_SecondaryLaw%2FLastUpdatedDate+desc%2CSecondaryLawID+desc%2CId+desc&%24select=Id%2CSecondaryLawID&%24skip=100&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-cf82f9255e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282109642%2C2109613%2C2109605%2C2109407%2C2109001%2C2108647%2C2108325%2C2108065%2C2108036%2C2107934%2C2107895%2C2107719%2C2107718%2C2107662%2C2107539%2C2107481%2C2107305%2C2107235%2C2107234%2C2107219%2C2107025%2C2106812%2C2078140%29+and+contains%28RegulatorDesc%2C%27%D7%97%D7%A7%D7%9C%D7%90%D7%95%D7%AA%27%29&%24orderby=Id&%24select=Id%2CSecondaryLawID&%24top=100": {
+    "file": "KNS_SecLawRegulator-56fb6ea047.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284193%2C926%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-3f0b3f001d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282233763%2C2078140%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-e1eb42f59f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282233763%2C2078140%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-bbcc1e798e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24count=true&%24filter=TypeID+eq+6100+and+IsEmergency+eq+true+and+PublicationDate+ne+null&%24orderby=PublicationDate+desc%2CId+desc&%24select=Id%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate&%24skip=1&%24top=2": {
+    "file": "KNS_SecondaryLaw-e1915f3240.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284190%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-34ddcb5a33.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282211297%2C2210803%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-bfb0635a3b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282211297%2C2210803%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-60d380fe87.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282000040%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-271f134cbb.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24count=true&%24filter=CommitteeID+eq+4310&%24orderby=LastUpdatedDate+desc%2CId+desc&%24select=Id%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate&%24top=3": {
+    "file": "KNS_SecondaryLaw-cc71d92b54.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%284310%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-7ce61be93f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282248886%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-9053759f1c.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282248886%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-5755e7c0ff.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282139579%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-a62a0734c4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%282139579%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-d57e5908fa.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%282139579%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Bill-f85ac46b53.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24count=true&%24filter=TypeID+eq+6100+and+contains%28Name%2C%27%D7%90%D7%90%D7%90%D7%91%D7%91%D7%91%D7%92%D7%92%D7%92%27%29&%24orderby=LastUpdatedDate+desc%2CId+desc&%24select=Id%2CKnessetNum%2CName%2CTypeID%2CTypeDesc%2CClassificationID%2CClassificationDesc%2CStatusID%2CStatusName%2CCommitteeID%2CIsEmergency%2CPublicationDate%2CMagazineNumber%2CPageNumber%2CPublicationSeriesDesc%2CLastUpdatedDate&%24top=3": {
+    "file": "KNS_SecondaryLaw-982afc5ad1.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%28999999999%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-bcf212ebc2.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%28999999999%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-4916f087d7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%28999999999%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Bill-2bf9282322.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+eq+2233763&%24top=1": {
+    "file": "KNS_SecondaryLaw-d0d3d29f4b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282233763%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-d2fea44638.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_DocumentSecondaryLaw?%24filter=SecondaryLawId+eq+2233763&%24orderby=Id&%24top=100": {
+    "file": "KNS_DocumentSecondaryLaw-f3dc5f893f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282233763%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-adb99a550c.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecParentID+eq+2233763+and+SecParentTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-a2dadf317e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2233763&%24orderby=Id&%24top=100": {
+    "file": "KNS_PlenumVote-daa6c17981.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2233763+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-109faadf38.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecChildID+eq+2233763+and+SecChildTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-7262c72eb7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2233763+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CCommitteeSessionID&%24top=100": {
+    "file": "KNS_CmtSessionItem-dd14c5ee7b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CommitteeSession?%24filter=Id+in+%282237483%29&%24orderby=Id&%24select=Id%2CCommitteeID%2CStartDate%2CStatusDesc%2CLocation%2CSessionUrl%2CBroadcastUrl&%24top=100": {
+    "file": "KNS_CommitteeSession-3f003d6c95.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+eq+2160191&%24top=1": {
+    "file": "KNS_SecondaryLaw-cdc87b2c51.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Committee?%24filter=Id+in+%282215%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Committee-c348900a8b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecChildID+eq+2160191+and+SecChildTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-e9fc2d8bfa.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2160191+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CCommitteeSessionID&%24top=100": {
+    "file": "KNS_CmtSessionItem-62d08b8df4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282160191%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-584b4c5003.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282160191%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-fce73e99ee.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2160191&%24orderby=Id&%24top=100": {
+    "file": "KNS_PlenumVote-8817e3865d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_DocumentSecondaryLaw?%24filter=SecondaryLawId+eq+2160191&%24orderby=Id&%24top=100": {
+    "file": "KNS_DocumentSecondaryLaw-70c040c36a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecParentID+eq+2160191+and+SecParentTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-99a4c09ee8.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2160191+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-98128fa736.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumSession?%24filter=Id+in+%282159828%29&%24orderby=Id&%24select=Id%2CName%2CNumber%2CStartDate&%24top=100": {
+    "file": "KNS_PlenumSession-e7199ecd6d.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+eq+2128068&%24top=1": {
+    "file": "KNS_SecondaryLaw-577f755534.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecParentID+eq+2128068+and+SecParentTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-e5004ebcb3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282128068%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-7cd5077872.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2128068&%24orderby=Id&%24top=100": {
+    "file": "KNS_PlenumVote-a43b945fd0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecChildID+eq+2128068+and+SecChildTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-e66a2247ad.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282128068%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-62f5034ca6.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_DocumentSecondaryLaw?%24filter=SecondaryLawId+eq+2128068&%24orderby=Id&%24top=100": {
+    "file": "KNS_DocumentSecondaryLaw-e3971c3528.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2128068+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CCommitteeSessionID&%24top=100": {
+    "file": "KNS_CmtSessionItem-3c71caa36a.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282000140%2C2020845%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-8b8394fc27.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%282020845%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-74e642def5.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_Bill?%24filter=Id+in+%282020845%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_Bill-4bdb919483.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2128068+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-bd66c65f39.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%282226003%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-68c0167e32.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+eq+2226003&%24top=1": {
+    "file": "KNS_SecondaryLaw-ba12f550e4.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecParentID+eq+2226003+and+SecParentTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-fd6d5a8af3.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawRegulator?%24filter=SecondaryLawID+in+%282226003%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CRegulatorID%2CRegulatorDesc%2CRegulatorTypeDesc&%24top=100": {
+    "file": "KNS_SecLawRegulator-6a47e00a4f.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlenumVote?%24filter=ItemID+eq+2226003&%24orderby=Id&%24top=100": {
+    "file": "KNS_PlenumVote-b4352ba326.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecToSecBinding?%24filter=SecChildID+eq+2226003+and+SecChildTypeID+eq+6000&%24orderby=Id&%24top=100": {
+    "file": "KNS_SecToSecBinding-7345c30d7b.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecLawAuthorizingLaw?%24filter=SecondaryLawID+in+%282226003%29&%24orderby=Id&%24select=Id%2CSecondaryLawID%2CAuthorizingLawID&%24top=100": {
+    "file": "KNS_SecLawAuthorizingLaw-e42d701347.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_DocumentSecondaryLaw?%24filter=SecondaryLawId+eq+2226003&%24orderby=Id&%24top=100": {
+    "file": "KNS_DocumentSecondaryLaw-10afc1eec7.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_CmtSessionItem?%24filter=ItemID+eq+2226003+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CCommitteeSessionID&%24top=100": {
+    "file": "KNS_CmtSessionItem-4f76720e7e.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_IsraelLaw?%24filter=Id+in+%282157502%29&%24orderby=Id&%24select=Id%2CName%2CLawValidityDesc&%24top=100": {
+    "file": "KNS_IsraelLaw-e12b0e9d93.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_PlmSessionItem?%24filter=ItemID+eq+2226003+and+ItemTypeID+eq+6000&%24orderby=Id&%24select=Id%2CPlenumSessionID%2CIsDiscussion&%24top=100": {
+    "file": "KNS_PlmSessionItem-00dce70542.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+in+%282128068%29&%24orderby=Id&%24select=Id%2CName&%24top=100": {
+    "file": "KNS_SecondaryLaw-d1f6245bb0.json",
+    "status": 200
+  },
+  "/OdataV4/ParliamentInfo/KNS_SecondaryLaw?%24filter=Id+eq+999999999&%24top=1": {
+    "file": "KNS_SecondaryLaw-ddc6291140.json",
+    "status": 200
   }
 }

@@ -229,6 +229,58 @@ function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
+
+/** KNS_SecondaryLaw.ClassificationID values. */
+export const SECONDARY_LAW_KINDS = {
+  declaration: 6021,
+  notice: 6022,
+  decision: 6023,
+  rules: 6024,
+  order: 6025,
+  regulation: 6026,
+  other: 6028,
+} as const;
+export type SecondaryLawKind = keyof typeof SECONDARY_LAW_KINDS;
+export const SECONDARY_LAW_SORTS = ["updated", "published"] as const;
+/** Link rows (which can repeat the same instrument) read at most for one linked secondary-law search. */
+const MAX_SECONDARY_LINK_SCAN = 2000;
+
+export interface SecondaryLawSearchOptions {
+  query?: string;
+  knesset_num?: number;
+  authorizing_law_id?: number;
+  regulator?: string;
+  committee_id?: number;
+  kind?: SecondaryLawKind;
+  status?: string;
+  emergency_only?: boolean;
+  published_only?: boolean;
+  published_from?: string;
+  published_to?: string;
+  include_other_actions?: boolean;
+  sort?: (typeof SECONDARY_LAW_SORTS)[number];
+  limit?: number;
+  offset?: number;
+}
+
+const SECONDARY_FIELDS = [
+  "Id", "KnessetNum", "Name", "TypeID", "TypeDesc", "ClassificationID", "ClassificationDesc",
+  "StatusID", "StatusName", "CommitteeID", "IsEmergency", "PublicationDate", "MagazineNumber",
+  "PageNumber", "PublicationSeriesDesc", "LastUpdatedDate",
+];
+const positiveId = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0;
+const idOrNull = (v: unknown): number | null => (positiveId(v) ? v : null);
+function requireId(v: number, what: string): void {
+  if (!positiveId(v)) throw new KnessetApiError(`${what} must be a positive integer`);
+}
+
+export interface SecondaryLawEvent {
+  kind: "committee_received" | "committee_approved" | "approved_without_discussion" | "secretary_received" | "plenum_approved" | "committee_session" | "plenum_session" | "plenum_vote" | "published";
+  date: string | null;
+  time: string | null;
+  [key: string]: unknown;
+}
+
 export class KnessetClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
@@ -1053,6 +1105,391 @@ export class KnessetClient {
       special_meeting: Boolean(s.IsSpecialMeeting),
     }));
     return { from_date: from, to_date: to, total_matches: page.count ?? sessions.length, returned: sessions.length, sessions, source: SOURCE };
+  }
+
+  // ---- secondary legislation ---------------------------------------------------------
+
+  private async recordsById(entity: string, ids: unknown[], select?: string[]): Promise<Map<number, Row>> {
+    const out = new Map<number, Row>();
+    const unique = [...new Set(ids.filter(positiveId))];
+    for (let i = 0; i < unique.length; i += 60) {
+      const rows = await this.queryAll(entity, { filter: idsFilter("Id", unique.slice(i, i + 60)), ...(select ? { select } : {}), orderby: "Id" });
+      for (const r of rows) out.set(r.Id as number, r);
+    }
+    return out;
+  }
+
+  private async linksForSecondary(entity: string, ids: number[], select: string[]): Promise<Row[]> {
+    const out: Row[] = [];
+    for (let i = 0; i < ids.length; i += 60) {
+      const batch = ids.slice(i, i + 60);
+      // Fetch each batch through queryAll so duplicate links do not silently cut the results.
+      const rows = await this.queryAll(entity, { filter: idsFilter("SecondaryLawID", batch), select, orderby: "Id" }, 3001);
+      if (rows.length > 3000) {
+        if (batch.length === 1) throw new KnessetApiError(`Too many linked records in ${entity} for secondary law ${batch[0]}`);
+        const middle = Math.ceil(batch.length / 2);
+        out.push(...(await this.linksForSecondary(entity, batch.slice(0, middle), select)));
+        out.push(...(await this.linksForSecondary(entity, batch.slice(middle), select)));
+      } else out.push(...rows);
+    }
+    return out;
+  }
+
+  private async secondarySummaries(rows: Row[]) {
+    const ids = rows.map((r) => r.Id as number);
+    const [authorizing, regulators, committees] = await Promise.all([
+      this.linksForSecondary("KNS_SecLawAuthorizingLaw", ids, ["Id", "SecondaryLawID", "AuthorizingLawID"]),
+      this.linksForSecondary("KNS_SecLawRegulator", ids, ["Id", "SecondaryLawID", "RegulatorID", "RegulatorDesc", "RegulatorTypeDesc"]),
+      this.recordsById("KNS_Committee", rows.map((r) => r.CommitteeID), ["Id", "Name"]),
+    ]);
+    const authorityIds = [...new Set([...authorizing.map((a) => a.AuthorizingLawID), ...rows.map((r) => r.MajorAuthorizingLawID)].filter(positiveId))];
+    const authorities = await this.resolveAuthorities(authorityIds);
+    return rows.map((r) => {
+      const lawIds = [...new Set([
+        r.MajorAuthorizingLawID,
+        ...authorizing.filter((a) => a.SecondaryLawID === r.Id).map((a) => a.AuthorizingLawID),
+      ].filter(positiveId))];
+      const seenRegulators = new Set<string>();
+      const ownRegulators = regulators.filter((g) => g.SecondaryLawID === r.Id).flatMap((g) => {
+        const key = JSON.stringify([g.RegulatorID ?? null, text(g.RegulatorDesc), text(g.RegulatorTypeDesc)]);
+        if (seenRegulators.has(key)) return [];
+        seenRegulators.add(key);
+        return [{ name: text(g.RegulatorDesc), type: text(g.RegulatorTypeDesc) }];
+      });
+      const committeeId = idOrNull(r.CommitteeID);
+      return {
+        secondary_law_id: r.Id as number,
+        name: text(r.Name),
+        knesset_num: (r.KnessetNum as number | null) ?? null,
+        type: text(r.TypeDesc),
+        kind: text(r.ClassificationDesc),
+        // Several secondary-law statuses have a null description in KNS_Status.
+        status_id: idOrNull(r.StatusID),
+        status: text(r.StatusName),
+        committee_id: committeeId,
+        committee: committeeId !== null ? text(committees.get(committeeId)?.Name) : null,
+        emergency: typeof r.IsEmergency === "boolean" ? (r.IsEmergency as boolean) : null,
+        published: date10(r.PublicationDate),
+        publication: {
+          series: text(r.PublicationSeriesDesc),
+          magazine_number: r.MagazineNumber == null ? null : String(r.MagazineNumber),
+          page_number: r.PageNumber == null ? null : String(r.PageNumber),
+        },
+        authorizing_laws: lawIds.map((id) => authorities.get(id) ?? { law_id: id, name: null, validity: null, record_type: "unknown" as const }),
+        regulators: ownRegulators,
+        last_updated: date10(r.LastUpdatedDate),
+      };
+    });
+  }
+
+  /** Authorizing references usually point to the law register, but some point to a bill or another instrument. */
+  private async resolveAuthorities(ids: number[]) {
+    const out = new Map<number, { law_id: number; name: string | null; validity: string | null; record_type: "law" | "bill" | "secondary_law" | "unknown" }>();
+    const laws = await this.recordsById("KNS_IsraelLaw", ids, ["Id", "Name", "LawValidityDesc"]);
+    for (const [id, r] of laws) out.set(id, { law_id: id, name: text(r.Name), validity: text(r.LawValidityDesc), record_type: "law" });
+    const missing = ids.filter((id) => !out.has(id));
+    if (missing.length) {
+      const [bills, secondary] = await Promise.all([
+        this.recordsById("KNS_Bill", missing, ["Id", "Name"]),
+        this.recordsById("KNS_SecondaryLaw", missing, ["Id", "Name"]),
+      ]);
+      for (const [id, r] of bills) out.set(id, { law_id: id, name: text(r.Name), validity: null, record_type: "bill" });
+      for (const [id, r] of secondary) if (!out.has(id)) out.set(id, { law_id: id, name: text(r.Name), validity: null, record_type: "secondary_law" });
+    }
+    return out;
+  }
+
+  /**
+   * Secondary legislation: regulations, orders, rules, notices and other instruments.
+   * Authorizing-law and regulator searches start from the link tables, because the server rejects
+   * collection (lambda) filters; link rows often repeat, so they are deduplicated before paging.
+   */
+  async searchSecondaryLaws(opts: SecondaryLawSearchOptions = {}) {
+    validateRange(opts.published_from, opts.published_to);
+    const limit = opts.limit ?? 20;
+    const offset = opts.offset ?? 0;
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) throw new KnessetApiError(`limit must be an integer from 1 to ${MAX_LIMIT}`);
+    if (!Number.isInteger(offset) || offset < 0 || offset > 1000) throw new KnessetApiError("offset must be an integer from 0 to 1000");
+    const regulator = opts.regulator?.trim();
+    if (opts.authorizing_law_id !== undefined) requireId(opts.authorizing_law_id, "authorizing_law_id");
+    if (opts.committee_id !== undefined) requireId(opts.committee_id, "committee_id");
+    if (opts.knesset_num !== undefined) requireId(opts.knesset_num, "knesset_num");
+    if (opts.kind !== undefined && !Object.hasOwn(SECONDARY_LAW_KINDS, opts.kind)) throw new KnessetApiError(`Unknown secondary law kind: ${opts.kind}`);
+    if (opts.sort !== undefined && !SECONDARY_LAW_SORTS.includes(opts.sort)) throw new KnessetApiError(`Unknown secondary law sort: ${opts.sort}`);
+
+    let authorizingLaw: { law_id: number; name: string | null } | undefined;
+    if (opts.authorizing_law_id !== undefined) {
+      const law = (await this.resolveAuthorities([opts.authorizing_law_id])).get(opts.authorizing_law_id);
+      if (!law) throw new KnessetApiError(`No law with id ${opts.authorizing_law_id} (find ids with search_laws)`);
+      authorizingLaw = { law_id: law.law_id, name: law.name };
+    }
+
+    const linked = opts.authorizing_law_id !== undefined || Boolean(regulator);
+    const p = linked ? "KNS_SecondaryLaw/" : "";
+    const sort = opts.sort ?? (opts.published_only || opts.published_from || opts.published_to ? "published" : "updated");
+    const clauses: (string | undefined)[] = [];
+    if (!opts.include_other_actions) clauses.push(`${p}TypeID eq 6100`);
+    if (opts.query?.trim()) clauses.push(...containsAll(`${p}Name`, opts.query));
+    if (opts.knesset_num !== undefined) clauses.push(`${p}KnessetNum eq ${opts.knesset_num}`);
+    if (opts.committee_id !== undefined) clauses.push(`${p}CommitteeID eq ${opts.committee_id}`);
+    if (opts.kind !== undefined) clauses.push(`${p}ClassificationID eq ${SECONDARY_LAW_KINDS[opts.kind]}`);
+    if (opts.status?.trim()) clauses.push(...containsAll(`${p}StatusName`, opts.status));
+    if (opts.emergency_only) clauses.push(`${p}IsEmergency eq true`);
+    const dates = dateRange(`${p}PublicationDate`, opts.published_from, opts.published_to);
+    clauses.push(...dates);
+    if ((opts.published_only || sort === "published") && !opts.published_from && !opts.published_to) clauses.push(`${p}PublicationDate ne null`);
+    const sortField = sort === "published" ? "PublicationDate" : "LastUpdatedDate";
+
+    let rows: Row[];
+    let total: number | null;
+    let hasMore: boolean;
+    let scanLimited = false;
+    if (!linked) {
+      const page = await this.query("KNS_SecondaryLaw", {
+        filter: and(...clauses),
+        select: SECONDARY_FIELDS,
+        orderby: `${sortField} desc,Id desc`,
+        top: limit,
+        skip: offset,
+        count: true,
+      });
+      rows = page.rows;
+      total = page.count ?? null;
+      hasMore = total !== null ? offset + rows.length < total : rows.length === limit;
+    } else {
+      const byLaw = opts.authorizing_law_id !== undefined;
+      const linkEntity = byLaw ? "KNS_SecLawAuthorizingLaw" : "KNS_SecLawRegulator";
+      if (byLaw) clauses.unshift(`AuthorizingLawID eq ${opts.authorizing_law_id}`);
+      else clauses.unshift(...containsAll("RegulatorDesc", regulator!));
+      const filter = and(...clauses);
+      const unique = new Map<number, Row>();
+      let exhausted = false;
+      for (let skip = 0; skip < MAX_SECONDARY_LINK_SCAN; skip += PAGE_SIZE) {
+        const page = await this.query(linkEntity, {
+          filter,
+          select: ["Id", "SecondaryLawID"],
+          orderby: `KNS_SecondaryLaw/${sortField} desc,SecondaryLawID desc,Id desc`,
+          expand: `KNS_SecondaryLaw($select=${SECONDARY_FIELDS.join(",")})`,
+          top: PAGE_SIZE,
+          skip,
+        });
+        let batch: Row[] = [];
+        const inBatch = new Set<number>();
+        for (const link of page.rows) {
+          const r = link.KNS_SecondaryLaw as Row | null | undefined;
+          if (!r || unique.has(r.Id) || inBatch.has(r.Id)) continue;
+          inBatch.add(r.Id);
+          batch.push(r);
+        }
+        if (byLaw && regulator && batch.length) {
+          const matching: number[] = [];
+          const batchIds = batch.map((r) => r.Id as number);
+          for (let i = 0; i < batchIds.length; i += 60) {
+            const found = await this.queryAll("KNS_SecLawRegulator", {
+              filter: and(idsFilter("SecondaryLawID", batchIds.slice(i, i + 60)), ...containsAll("RegulatorDesc", regulator)),
+              select: ["Id", "SecondaryLawID"],
+              orderby: "Id",
+            }, 3000);
+            matching.push(...found.map((g) => g.SecondaryLawID as number));
+          }
+          const allowed = new Set(matching);
+          batch = batch.filter((r) => allowed.has(r.Id));
+        }
+        for (const r of batch) unique.set(r.Id, r);
+        if (page.rows.length < PAGE_SIZE) {
+          exhausted = true;
+          break;
+        }
+        if (unique.size > offset + limit) break;
+      }
+      const all = [...unique.values()];
+      rows = all.slice(offset, offset + limit);
+      total = exhausted ? all.length : null;
+      hasMore = all.length > offset + limit;
+      scanLimited = !exhausted && !hasMore;
+    }
+
+    const results = await this.secondarySummaries(rows);
+    const next = offset + results.length;
+    return {
+      ...(authorizingLaw ? { authorizing_law: authorizingLaw } : {}),
+      total_matches: total,
+      returned: results.length,
+      offset,
+      sort,
+      next_offset: hasMore && next <= 1000 ? next : null,
+      ...(scanLimited ? { scan_limited: true } : {}),
+      ...(linked || (hasMore && next > 1000)
+        ? {
+            notes: [
+              ...(linked ? ["Repeated links to the same instrument are removed. total_matches is null when the search stopped before reading every matching link."] : []),
+              ...(scanLimited ? [`Stopped after reading ${MAX_SECONDARY_LINK_SCAN} links; narrow the search with title words, a Knesset term or publication dates.`] : []),
+              ...(hasMore && next > 1000 ? ["The maximum offset was reached; narrow the search to see further results."] : []),
+            ],
+          }
+        : {}),
+      results,
+      source: SOURCE,
+    };
+  }
+
+  /** One secondary legislation record with its authorizing laws, documents, proceedings and related instruments. */
+  async getSecondaryLaw(secondaryLawId: number) {
+    requireId(secondaryLawId, "secondary_law_id");
+    const page = await this.query("KNS_SecondaryLaw", { filter: `Id eq ${secondaryLawId}`, top: 1 });
+    const r = page.rows[0];
+    if (!r) throw new KnessetApiError(`No secondary law with id ${secondaryLawId} (find ids with search_secondary_laws)`);
+
+    const truncated: string[] = [];
+    const limited = async (label: string, entity: string, filter: string | undefined, max = 100, select?: string[]): Promise<Row[]> => {
+      const rows = await this.queryAll(entity, { filter, ...(select ? { select } : {}), orderby: "Id" }, max + 1);
+      if (rows.length > max) truncated.push(label);
+      return rows.slice(0, max);
+    };
+    const [summaries, documents, cmtItems, plmItems, votes, outgoing, incoming] = await Promise.all([
+      this.secondarySummaries([r]),
+      limited("documents", "KNS_DocumentSecondaryLaw", `SecondaryLawId eq ${secondaryLawId}`),
+      limited("committee_sessions", "KNS_CmtSessionItem", `ItemID eq ${secondaryLawId} and ItemTypeID eq 6000`, 100, ["Id", "CommitteeSessionID"]),
+      limited("plenum_sessions", "KNS_PlmSessionItem", `ItemID eq ${secondaryLawId} and ItemTypeID eq 6000`, 100, ["Id", "PlenumSessionID", "IsDiscussion"]),
+      limited("plenum_votes", "KNS_PlenumVote", `ItemID eq ${secondaryLawId}`, 100),
+      limited("related_legislation", "KNS_SecToSecBinding", `SecChildID eq ${secondaryLawId} and SecChildTypeID eq 6000`),
+      limited("amended_by", "KNS_SecToSecBinding", `SecParentID eq ${secondaryLawId} and SecParentTypeID eq 6000`),
+    ]);
+
+    type Reference = { direction: "refers_to" | "referred_to_by"; id: number; type: number | null; binding: Row };
+    const refs: Reference[] = [
+      ...outgoing.map((b): Reference => ({ direction: "refers_to", id: b.SecParentID, type: b.SecParentTypeID ?? null, binding: b })),
+      ...incoming.map((b): Reference => ({ direction: "referred_to_by", id: b.SecChildID, type: b.SecChildTypeID ?? null, binding: b })),
+    ].filter((x) => positiveId(x.id));
+    const refEntity = (type: number | null): string | null =>
+      type === 6000 ? "KNS_SecondaryLaw" : type === 2 || type === 6002 ? "KNS_Bill" : type === 6003 ? "KNS_IsraelLaw" : null;
+    const refEntities = ["KNS_SecondaryLaw", "KNS_Bill", "KNS_IsraelLaw"];
+    const [cmtSessions, plmSessions, resolved] = await Promise.all([
+      this.recordsById("KNS_CommitteeSession", cmtItems.map((i) => i.CommitteeSessionID), ["Id", "CommitteeID", "StartDate", "StatusDesc", "Location", "SessionUrl", "BroadcastUrl"]),
+      this.recordsById("KNS_PlenumSession", plmItems.map((i) => i.PlenumSessionID), ["Id", "Name", "Number", "StartDate"]),
+      Promise.all(refEntities.map(async (entity) => [
+        entity,
+        await this.recordsById(entity, refs.filter((x) => refEntity(x.type) === entity).map((x) => x.id), ["Id", "Name"]),
+      ] as const)),
+    ]);
+    const committees = await this.recordsById("KNS_Committee", [...cmtSessions.values()].map((s) => s.CommitteeID), ["Id", "Name"]);
+    const resolvedByEntity = new Map(resolved);
+
+    const timeline: SecondaryLawEvent[] = [];
+    const addDate = (kind: SecondaryLawEvent["kind"], value: unknown, extra: Record<string, unknown> = {}) => {
+      const date = date10(value);
+      if (date) timeline.push({ kind, date, time: kind === "published" ? null : voteTime(value), ...extra });
+    };
+    addDate("committee_received", r.CommitteeReceivedDate, { committee_id: idOrNull(r.CommitteeID), committee: summaries[0]!.committee });
+    addDate("committee_approved", r.CommitteeApprovalDate);
+    addDate("approved_without_discussion", r.ApprovalDateWithoutDiscussion);
+    addDate("secretary_received", r.SecretaryReceivedDate);
+    addDate("plenum_approved", r.PlenumApprovalDate);
+
+    const seen = new Set<string>();
+    for (const item of cmtItems) {
+      const key = `c${item.CommitteeSessionID}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const s = cmtSessions.get(item.CommitteeSessionID);
+      timeline.push({
+        kind: "committee_session",
+        date: date10(s?.StartDate),
+        time: date10(s?.StartDate) ? timeOf(s?.StartDate) : null,
+        session_id: item.CommitteeSessionID as number,
+        committee_id: idOrNull(s?.CommitteeID),
+        committee: text(committees.get(s?.CommitteeID)?.Name),
+        status: text(s?.StatusDesc),
+        location: text(s?.Location),
+        url: text(s?.SessionUrl),
+        broadcast_url: text(s?.BroadcastUrl),
+      });
+    }
+    for (const item of plmItems) {
+      const key = `p${item.PlenumSessionID}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const s = plmSessions.get(item.PlenumSessionID);
+      timeline.push({
+        kind: "plenum_session",
+        date: date10(s?.StartDate),
+        time: date10(s?.StartDate) ? timeOf(s?.StartDate) : null,
+        session_id: item.PlenumSessionID as number,
+        session_number: (s?.Number as number | null) ?? null,
+        session_name: text(s?.Name),
+        is_discussion: Boolean(item.IsDiscussion),
+      });
+    }
+    for (const v of votes) {
+      timeline.push({
+        kind: "plenum_vote",
+        date: date10(v.VoteDateTime),
+        time: voteTime(v.VoteDateTime),
+        vote_id: v.Id as number,
+        title: text(v.VoteTitle),
+        method: text(v.VoteMethodDesc),
+        for_meaning: text(v.ForOptionDesc),
+        against_meaning: text(v.AgainstOptionDesc),
+      });
+    }
+    addDate("published", r.PublicationDate, { ...summaries[0]!.publication });
+    const eventOrder: SecondaryLawEvent["kind"][] = [
+      "committee_received", "committee_session", "committee_approved", "approved_without_discussion",
+      "secretary_received", "plenum_session", "plenum_vote", "plenum_approved", "published",
+    ];
+    const eventTime = (e: SecondaryLawEvent) =>
+      e.kind === "published" ? "99:99" : (e.time ?? (e.kind === "plenum_vote" ? "99:98" : "00:00"));
+    timeline.sort(
+      (a, b) =>
+        (a.date ?? "9999-99-99").localeCompare(b.date ?? "9999-99-99") ||
+        eventTime(a).localeCompare(eventTime(b)) ||
+        eventOrder.indexOf(a.kind) - eventOrder.indexOf(b.kind),
+    );
+
+    const related = new Map<string, Record<string, unknown>>();
+    for (const ref of refs) {
+      const entity = refEntity(ref.type);
+      const entry = {
+        direction: ref.direction,
+        id: ref.id,
+        record_type: entity === "KNS_SecondaryLaw" ? "secondary_law" : entity === "KNS_Bill" ? "bill" : entity === "KNS_IsraelLaw" ? "law" : "other",
+        name: entity ? text(resolvedByEntity.get(entity)?.get(ref.id)?.Name) : null,
+        relation: text(ref.binding.BindingTypeDesc),
+        amendment_type: text(ref.binding.AmendmentTypeDesc),
+        temporary: typeof ref.binding.IsTempLegislation === "boolean" ? ref.binding.IsTempLegislation as boolean : null,
+        correction_number: (ref.binding.CorrectionNumber as number | null) ?? null,
+        paragraph: text(ref.binding.ParagraphNumber),
+      };
+      const key = JSON.stringify(entry);
+      if (!related.has(key)) related.set(key, entry);
+    }
+
+    const seenDocs = new Set<string>();
+    const docs = documents.flatMap((d) => {
+      const raw = text(d.FilePath);
+      if (!raw) return [];
+      const normalized = raw.replace(/\\/g, "/").replace(/^(https?:\/\/)(.*)$/, (_, origin: string, rest: string) => origin + rest.replace(/\/{2,}/g, "/"));
+      let url = normalized;
+      try { url = new URL(normalized).href; } catch { /* keep the recorded path */ }
+      if (seenDocs.has(url)) return [];
+      seenDocs.add(url);
+      return [{ type: text(d.GroupTypeDesc), format: text(d.ApplicationDesc), url }];
+    });
+
+    return {
+      ...summaries[0]!,
+      knesset_involvement: text(r.KnessetInvolvementDesc),
+      completion: text(r.CompletionCauseDesc),
+      postponement_reason: text(r.PostponementReasonDesc),
+      timeline,
+      related_legislation: [...related.values()],
+      documents: docs,
+      truncated: [...new Set(truncated)],
+      caveats: [
+        "The timeline reflects dates recorded by the Knesset, which can be incomplete or entered later. Publication in Reshumot does not by itself establish that the instrument is currently in force.",
+      ],
+      source: SOURCE,
+    };
   }
 
   // ---- laws & questions --------------------------------------------------------------

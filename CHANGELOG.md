@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-30
+
+Secondary legislation.
+
+- `search_secondary_laws`: paginated search of regulations, orders, rules, notices and decisions by title words, authorizing law, regulator, committee, Knesset term, kind, status, emergency flag and publication dates. Authorizing references are resolved to laws, amending bills or other instruments; repeated links are removed before paging.
+- `get_secondary_law`: full record with authorizing laws, regulators, normalized document links, related instruments in both directions and a chronological timeline of approvals, committee and plenum sessions, votes and Reshumot publication.
+- Resource template `knesset://secondary-law/{id}`.
+- 110 tests (10 new), with secondary legislation fixtures recorded from the live API on 2026-12-30.
+
 ## 0.5.0 — 2026-12-20
 
 Bill legislative history timeline.

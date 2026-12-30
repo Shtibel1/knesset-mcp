@@ -576,3 +576,139 @@ describe("getBillHistory (v0.5.0)", () => {
     await expect(client().getBillHistory(999999999)).rejects.toThrow(/No bill with id 999999999/);
   });
 });
+
+
+describe("secondary legislation (v0.6.0)", () => {
+  it("lists secondary legislation and resolves every kind of authorizing reference", async () => {
+    const r = await client().searchSecondaryLaws({ knesset_num: 26, limit: 5 });
+    expect(r).toMatchObject({ total_matches: 6, returned: 5, offset: 0, sort: "updated", next_offset: 5 });
+    expect(r.results.every((x) => x.knesset_num === 26 && x.type === "חקיקת משנה")).toBe(true);
+    expect(r.results[0]).toMatchObject({
+      secondary_law_id: 2248751,
+      kind: "צו",
+      status: "לדיון בוועדה",
+      committee: "ועדת העבודה והרווחה",
+      regulators: [{ name: "משרד האוצר", type: "משרדים" }],
+    });
+    const authorities = r.results.flatMap((x) => x.authorizing_laws);
+    expect(authorities.every((a) => a.name !== null)).toBe(true);
+    expect([...new Set(authorities.map((a) => a.record_type))].sort()).toEqual(["bill", "law", "secondary_law"]);
+  });
+
+  it("combines title, kind, status and inclusive publication dates", async () => {
+    const recorded: Recorded = { urls: [] };
+    const r = await client(recorded).searchSecondaryLaws({ query: "צו", kind: "order", knesset_num: 25, published_from: "2025-07-01", published_to: "2025-07-31", status: "פורסם", limit: 3 });
+    expect(r.sort).toBe("published");
+    expect(r.results.map((x) => [x.secondary_law_id, x.published])).toEqual([[2233623, "2025-07-23"], [2233632, "2025-07-01"]]);
+    expect(r.results[1]!.regulators.map((x) => x.name).sort()).toEqual(["המשרד לביטחון לאומי", "משרד המשפטים"].sort());
+    expect(recorded.urls[0]!.searchParams.get("$filter")).toContain("PublicationDate lt 2025-08-01T00:00:00+03:00");
+    expect(r.next_offset).toBeNull();
+  });
+
+  it("pages through instruments made under a law without repeating duplicates", async () => {
+    const c = client();
+    const first = await c.searchSecondaryLaws({ authorizing_law_id: 2000002, query: "תקנות", limit: 3 });
+    const second = await c.searchSecondaryLaws({ authorizing_law_id: 2000002, query: "תקנות", limit: 3, offset: first.next_offset! });
+    expect(first.authorizing_law).toMatchObject({ law_id: 2000002, name: "חוק התקשורת (בזק ושידורים), התשמ\"ב-1982" });
+    const ids = [...first.results, ...second.results].map((x) => x.secondary_law_id);
+    expect(ids).toEqual([2224866, 2242167, 2199892, 2193120, 2161575, 2067697]);
+
+    const covid = await c.searchSecondaryLaws({ authorizing_law_id: 2143516, query: "שדות תעופה", limit: 5 });
+    expect(covid.results.map((x) => x.secondary_law_id)).toEqual([2169628, 2161798, 2192190, 2191339, 2159195]);
+    expect(covid.next_offset).toBe(5);
+  });
+
+  it("deduplicates repeated links across API pages before applying the offset", async () => {
+    const skips: number[] = [];
+    const row = (id: number) => ({ SecondaryLawID: id, KNS_SecondaryLaw: { Id: id, Name: "תקנות " + id, TypeID: 6100 } });
+    const synthetic = (async (input: RequestInfo | URL) => {
+      const u = new URL(String(input));
+      if (u.pathname.endsWith("/KNS_SecLawRegulator") && u.searchParams.has("$expand")) {
+        const skip = Number(u.searchParams.get("$skip") ?? "0");
+        skips.push(skip);
+        return jsonResponse({ value: skip === 0 ? Array.from({ length: 100 }, () => row(10)) : [row(10), row(9), row(8), row(8)] });
+      }
+      return jsonResponse({ value: [] });
+    }) as typeof fetch;
+    const c = new KnessetClient({ fetch: synthetic, now: NOW });
+    const r = await c.searchSecondaryLaws({ regulator: "משרד הבריאות", limit: 1, offset: 1 });
+    expect(skips).toEqual([0, 100]);
+    expect(r).toMatchObject({ total_matches: 3, returned: 1, next_offset: 2 });
+    expect(r.results.map((x) => x.secondary_law_id)).toEqual([9]);
+  });
+
+  it("filters by regulator, alone and together with an authorizing law", async () => {
+    const c = client();
+    const health = await c.searchSecondaryLaws({ regulator: "משרד הבריאות", limit: 3 });
+    expect(health.results).toHaveLength(3);
+    expect(health.results.every((x) => x.regulators.some((g) => g.name === "משרד הבריאות"))).toBe(true);
+    const both = await c.searchSecondaryLaws({ authorizing_law_id: 2000985, regulator: "חקלאות", limit: 3 });
+    expect(both).toMatchObject({ total_matches: 2, returned: 2, next_offset: null });
+    expect(both.results.map((x) => x.secondary_law_id)).toEqual([2233763, 2078140]);
+    for (const x of both.results) {
+      expect(x.authorizing_laws.some((a) => a.law_id === 2000985)).toBe(true);
+      expect(x.regulators.some((g) => g.name?.includes("חקלאות"))).toBe(true);
+    }
+  });
+
+  it("supports emergency, publication, committee and other statutory action filters", async () => {
+    const c = client();
+    const emergency = await c.searchSecondaryLaws({ emergency_only: true, published_only: true, limit: 2, offset: 1 });
+    expect(emergency.results.map((x) => x.secondary_law_id)).toEqual([2211297, 2210803]);
+    expect(emergency.results.every((x) => x.emergency && x.published !== null)).toBe(true);
+    const other = await c.searchSecondaryLaws({ committee_id: 4310, include_other_actions: true, limit: 3 });
+    expect(other.results[0]).toMatchObject({ secondary_law_id: 2248886, committee_id: 4310, type: "פעולה אחרת על פי חוק" });
+    expect(await c.searchSecondaryLaws({ query: "אאאבבבגגג", limit: 3 })).toMatchObject({ total_matches: 0, results: [], next_offset: null });
+  });
+
+  it("returns committee proceedings, publication details and document links", async () => {
+    const d = await client().getSecondaryLaw(2233763);
+    expect(d).toMatchObject({
+      secondary_law_id: 2233763,
+      status: "הושלם טיפול",
+      completion: "אישור ועדה",
+      published: "2025-12-24",
+      publication: { magazine_number: "12141", page_number: "446" },
+      truncated: [],
+    });
+    expect(d.authorizing_laws[0]).toMatchObject({ law_id: 2000985, record_type: "law", validity: "תקף" });
+    expect(d.timeline.map((e) => [e.kind, e.date])).toEqual([
+      ["committee_received", "2025-06-12"],
+      ["committee_session", "2025-12-08"],
+      ["committee_approved", "2025-12-08"],
+      ["published", "2025-12-24"],
+    ]);
+    expect(d.timeline[1]).toMatchObject({ session_id: 2237483, committee: "ועדת הכלכלה" });
+    expect(d.documents.map((x) => x.url)).toEqual([
+      "https://fs.knesset.gov.il/25/SecondaryLaw/25_scl_rv_7514358.docx",
+      "https://fs.knesset.gov.il/25/SecondaryLaw/25_scl_r_10050214.pdf",
+    ]);
+  });
+
+  it("connects secondary legislation to plenum votes and related instruments", async () => {
+    const c = client();
+    const covid = await c.getSecondaryLaw(2160191);
+    expect(covid.authorizing_laws).toHaveLength(1);
+    expect(covid.timeline.map((e) => e.kind)).toEqual(["published", "committee_received", "plenum_session", "plenum_vote"]);
+    expect(covid.timeline[3]).toMatchObject({ vote_id: 34539, for_meaning: "לאשר את חקיקת המשנה" });
+    expect(covid.documents[0]!.url).toBe("https://fs.knesset.gov.il/24/SecondaryLaw/24_scl_r_603856.pdf");
+    expect(covid.caveats.length).toBeGreaterThan(0);
+
+    const amendment = await c.getSecondaryLaw(2226003);
+    expect(amendment.related_legislation[0]).toMatchObject({ direction: "refers_to", id: 2128068, record_type: "secondary_law", relation: "מתקן" });
+    const original = await c.getSecondaryLaw(2128068);
+    expect(original.related_legislation[0]).toMatchObject({ direction: "referred_to_by", id: 2226003, record_type: "secondary_law" });
+    expect(original.authorizing_laws).toContainEqual({ law_id: 2020845, name: null, validity: null, record_type: "unknown" });
+  });
+
+  it("rejects unknown ids and invalid searches", async () => {
+    const c = client();
+    await expect(c.getSecondaryLaw(999999999)).rejects.toThrow(/No secondary law with id 999999999/);
+    await expect(c.searchSecondaryLaws({ authorizing_law_id: 999999999 })).rejects.toThrow(/No law with id 999999999/);
+    const offline = new KnessetClient({ fetch: noNetwork });
+    await expect(offline.searchSecondaryLaws({ published_from: "2025-02-30" })).rejects.toThrow(/valid YYYY-MM-DD/);
+    await expect(offline.searchSecondaryLaws({ published_from: "2025-02-02", published_to: "2025-02-01" })).rejects.toThrow(/must not be before/);
+    await expect(offline.searchSecondaryLaws({ offset: -1 })).rejects.toThrow(/offset/);
+    await expect(offline.getSecondaryLaw(0)).rejects.toThrow(/positive integer/);
+  });
+});
